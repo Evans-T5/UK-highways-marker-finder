@@ -389,7 +389,7 @@
       const junctionKeys = new Set();
       const slipKeys = new Set();
       let loadedFiles = 0;
-      const totalFiles = geojsonFileNames.length + 1;
+      const totalFiles = geojsonFileNames.length + 2;
       const failedFiles = [];
 
       document.getElementById("geoMessage").textContent =
@@ -471,6 +471,22 @@
       } catch (error) {
         console.error("Could not load M25/A282 mainline data", error);
         failedFiles.push("M25_A282_mainline.geojson");
+      }
+
+      // Load curated test-only junction candidates. These are approximate
+      // reference points for audit validation, not authoritative OSM geometry.
+      // They remain subject to the existing marker-post/mainline evidence rules.
+      try {
+        const response = await fetch("./verified-junction-candidates.geojson");
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        const data = await response.json();
+        processGeoJSON(data, junctionKeys, slipKeys);
+        loadedFiles++;
+      } catch (error) {
+        console.error("Could not load verified test junction candidates", error);
+        failedFiles.push("verified-junction-candidates.geojson");
       }
 
       // Junction markers are drawn only when a marker post is selected.
