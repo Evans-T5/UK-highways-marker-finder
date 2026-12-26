@@ -906,15 +906,74 @@
         return true;
       }
 
-      const strongestCandidate = evidenceRanked[0];
-      const localRanked = evidenceRanked.filter(function (entry) {
-        return distanceMetres(
-          strongestCandidate.junction.lat,
-          strongestCandidate.junction.lon,
-          entry.junction.lat,
-          entry.junction.lon
-        ) <= MAX_JUNCTION_CLUSTER_DISTANCE;
+      // Build separate local groups from candidates that actually meet the
+      // confirmation thresholds. A repeated junction number can occur in
+      // more than one place on the same motorway (as in parts of Scotland).
+      const confirmedCandidates = evidenceRanked.filter(function (entry) {
+        return (entry.nearestPost &&
+                entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE) ||
+               (entry.nearestMainline &&
+                entry.mainlineDistance <= MAX_MAINLINE_DISTANCE);
       });
+      const candidateClusters = [];
+      confirmedCandidates.forEach(function (entry) {
+        let group = candidateClusters.find(function (cluster) {
+          return distanceMetres(
+            cluster[0].junction.lat, cluster[0].junction.lon,
+            entry.junction.lat, entry.junction.lon
+          ) <= MAX_JUNCTION_CLUSTER_DISTANCE;
+        });
+        if (!group) {
+          group = [];
+          candidateClusters.push(group);
+        }
+        group.push(entry);
+      });
+
+      let selectedCluster = candidateClusters[0] || [];
+      if (candidateClusters.length > 1) {
+        // A close A/B marker post can disambiguate competing groups. If
+        // several groups remain supported only by route geometry, do not
+        // arbitrarily select the first one.
+        const markerAnchoredClusters = candidateClusters.filter(function (cluster) {
+          return cluster.some(function (entry) {
+            return entry.nearestPost &&
+                   entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE;
+          });
+        });
+        if (markerAnchoredClusters.length === 1) {
+          selectedCluster = markerAnchoredClusters[0];
+        } else {
+          const diagnostic = candidateClusters.map(function (cluster, index) {
+            const entry = cluster[0];
+            const j = entry.junction;
+            return (index + 1) + ". " + (j.name || "Unnamed junction") +
+              " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+              " | A/B MP=" +
+              (entry.nearestPost
+                ? Math.round(entry.markerPostDistance) + "m"
+                : "not found") +
+              " | mapped mainline=" +
+              (entry.nearestMainline
+                ? Math.round(entry.mainlineDistance) + "m"
+                : "not confirmed") +
+              " | points in group=" + cluster.length;
+          }).join("\\n");
+          document.getElementById("results").textContent =
+            road + " J" + junctionRef +
+            " — ambiguous: " + candidateClusters.length +
+            " separate candidate groups have matching motorway evidence. " +
+            "No junction has been selected; a nearby A/B marker post is needed to distinguish them.\\n\\n" +
+            "Candidate groups:\\n" + diagnostic;
+          document.getElementById("nearby").textContent =
+            "No junction selected. Multiple separated groups share this junction number; nearby motorway links remain diagnostic only.";
+          setStatus("Ambiguous junction number for " + road + " J" + junctionRef + ".");
+          return true;
+        }
+      }
+
+      const strongestCandidate = selectedCluster[0];
+      const localRanked = selectedCluster;
 
       const confirmedEntries = localRanked.filter(function (entry) {
         const markerPostConfirmed =
