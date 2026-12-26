@@ -762,10 +762,23 @@
         return new RegExp("(^|[^A-Z0-9])J?" + junctionRef + "($|[^A-Z0-9])").test(raw);
       }
 
-      // STAGE 1: find every map point carrying the requested junction number.
-      // Do not require slip-road tags at this stage.
+      // Route-specific corrections for OSM junction nodes whose ref belongs
+      // to a crossing motorway rather than the road being searched.
+      // Kingston is M74 J1, not M8 J1 (verified against published route records).
+      const junctionRouteOverrides = {
+        "node/246148396": "M74",
+        "node/261058262": "M74"
+      };
+
+      // STAGE 1: find map points carrying the requested number AND, where
+      // route attribution is known, belonging to the requested motorway.
       const numberedCandidates = junctions.filter(function (j) {
         const tags = j.tags || {};
+        const assignedRoad = normalise(
+          tags.motorway || tags["motorway:ref"] || tags.route ||
+          junctionRouteOverrides[tags["@id"]] || ""
+        );
+        if (assignedRoad && assignedRoad !== road) return false;
         return [
           j.ref, j.junctionTag, j.name,
           tags["junction:ref"], tags.ref, tags.name,
