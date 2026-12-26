@@ -781,6 +781,27 @@
           }
         });
 
+        // Diagnostic only: record nearby motorway links whose own ref or
+        // destination:ref mentions the requested road. A slip road is NOT
+        // accepted as proof of the mainline, so this cannot change a MATCH.
+        let nearestRoadLink = null;
+        let roadLinkDistance = Infinity;
+        slipRoads.forEach(function (link) {
+          if (link.highway !== "motorway_link") return;
+          const refs = [link.ref, link.destinationRef]
+            .join(";")
+            .split(/[;()]/)
+            .map(normalise);
+          if (!refs.includes(road)) return;
+          const distance = distanceToLine(
+            junction.lat, junction.lon, link.coordinates
+          );
+          if (distance < roadLinkDistance) {
+            roadLinkDistance = distance;
+            nearestRoadLink = link;
+          }
+        });
+
         return {
           junction: junction,
           nearestPost: nearestPost,
@@ -788,7 +809,9 @@
           nearestSlipPost: nearestSlipPost,
           slipPostDistance: nearestSlipPostDistance,
           nearestMainline: nearestMainline,
-          mainlineDistance: mainlineDistance
+          mainlineDistance: mainlineDistance,
+          nearestRoadLink: nearestRoadLink,
+          roadLinkDistance: roadLinkDistance
         };
       }).sort(function (a, b) {
         // Rank using A/B mainline posts or matching mainline geometry.
@@ -805,13 +828,27 @@
       });
 
       if (!evidenceRanked.length) {
+        const diagnostic = ranked.slice(0, 15).map(function (entry, index) {
+          const j = entry.junction;
+          return (index + 1) + ". " + (j.name || "Unnamed junction") +
+            " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+            " | OSM ref=" + (j.ref || "-") +
+            " | nearest " + road + " motorway link=" +
+            (Number.isFinite(entry.roadLinkDistance)
+              ? Math.round(entry.roadLinkDistance) + "m (" +
+                (entry.nearestRoadLink.ref || entry.nearestRoadLink.destinationRef || "road link") + ")"
+              : "not found") +
+            " | mainline geometry=not loaded/matched";
+        }).join("\\n");
+
         document.getElementById("results").textContent =
           road + " J" + junctionRef +
           " — numbered points exist, but no " + road +
-          " marker post or matching mainline geometry was found for any candidate. " +
-          "No junction has been selected because the motorway cannot be independently confirmed.";
+          " A/B marker post or matching mainline geometry was found. " +
+          "No junction has been selected. Nearby motorway-link distances below are diagnostic only and are NOT used to confirm a junction.\\n\\n" +
+          "Candidate checks:\\n" + diagnostic;
         document.getElementById("nearby").textContent =
-          "No junction selected. This search has no independent location evidence for " + road + ".";
+          "No junction selected. Mainline evidence is missing; nearby motorway links are shown only as diagnostic clues.";
         setStatus("Could not safely associate the numbered point with " + road + ".");
         return true;
       }
