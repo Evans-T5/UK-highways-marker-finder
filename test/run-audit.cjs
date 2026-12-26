@@ -74,6 +74,31 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
+    if (report.testCount !== 65) {
+      throw new Error("Expected 65 audit checks; actual: " + report.testCount);
+    }
+    if (report.failed !== 0 || report.checked !== 0) {
+      throw new Error("Audit has unresolved results: " + report.failed +
+        " failed and " + report.checked + " needing review.");
+    }
+    const requiredMatches = [
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9"
+    ];
+    for (const label of requiredMatches) {
+      const result = report.results.find(item => item.label === label);
+      if (!result || result.outcome !== "MATCH") {
+        throw new Error("Required junction check did not MATCH: " + label +
+          " (" + (result?.outcome || "missing") + ").");
+      }
+    }
+    const markerChecks = report.results.filter(item =>
+      item.label.startsWith("M1 210/5") || item.label.startsWith("M1 P210/5A") ||
+      item.label.startsWith("M1 210/50")
+    );
+    if (markerChecks.length !== 3 || markerChecks.some(item => item.outcome !== "PASS")) {
+      throw new Error("One or more marker-post regression checks failed.");
+    }
   } finally {
     if (browser) await browser.close();
     server.kill("SIGTERM");
