@@ -944,21 +944,42 @@
         if (markerAnchoredClusters.length === 1) {
           selectedCluster = markerAnchoredClusters[0];
         } else {
-          const diagnostic = candidateClusters.map(function (cluster, index) {
-            const entry = cluster[0];
-            const j = entry.junction;
-            return (index + 1) + ". " + (j.name || "Unnamed junction") +
-              " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
-              " | A/B MP=" +
-              (entry.nearestPost
-                ? Math.round(entry.markerPostDistance) + "m"
-                : "not found") +
-              " | mapped mainline=" +
-              (entry.nearestMainline
-                ? Math.round(entry.mainlineDistance) + "m"
-                : "not confirmed") +
-              " | points in group=" + cluster.length;
-          }).join("\\n");
+          // At large interchanges, a wrongly numbered OSM point can sit near
+          // another motorway's marker posts. Prefer a clearly stronger local
+          // marker-post anchor only when it is at least 10m closer and less
+          // than half the distance of the next competing group. Otherwise
+          // retain the ambiguity rather than guessing.
+          const rankedMarkerClusters = markerAnchoredClusters.map(function (cluster) {
+            return {
+              cluster: cluster,
+              distance: Math.min.apply(null, cluster
+                .filter(function (entry) {
+                  return entry.nearestPost &&
+                         entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE;
+                })
+                .map(function (entry) { return entry.markerPostDistance; }))
+            };
+          }).sort(function (a, b) { return a.distance - b.distance; });
+          if (rankedMarkerClusters.length > 1 &&
+              rankedMarkerClusters[1].distance - rankedMarkerClusters[0].distance >= 10 &&
+              rankedMarkerClusters[0].distance < rankedMarkerClusters[1].distance * 0.5) {
+            selectedCluster = rankedMarkerClusters[0].cluster;
+          } else {
+            const diagnostic = candidateClusters.map(function (cluster, index) {
+              const entry = cluster[0];
+              const j = entry.junction;
+              return (index + 1) + ". " + (j.name || "Unnamed junction") +
+                " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+                " | A/B MP=" +
+                (entry.nearestPost
+                  ? Math.round(entry.markerPostDistance) + "m"
+                  : "not found") +
+                " | mapped mainline=" +
+                (entry.nearestMainline
+                  ? Math.round(entry.mainlineDistance) + "m"
+                  : "not confirmed") +
+                " | points in group=" + cluster.length;
+            }).join("\\n");
           document.getElementById("results").textContent =
             road + " J" + junctionRef +
             " — ambiguous: " + candidateClusters.length +
