@@ -785,8 +785,12 @@
       // to a crossing motorway rather than the road being searched.
       // Kingston is M74 J1, not M8 J1 (verified against published route records).
       const junctionRouteOverrides = {
+        // Kingston is M74 J1, not M8 J1.
         "node/246148396": "M74",
-        "node/261058262": "M74"
+        "node/261058262": "M74",
+        // Orrell's ref=6 nodes are M58 J6; M6 is J26 here.
+        "node/34104448": "M58",
+        "node/34104477": "M58"
       };
 
       // STAGE 1: find map points carrying the requested number AND, where
