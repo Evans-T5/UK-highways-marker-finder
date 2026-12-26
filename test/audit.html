@@ -124,7 +124,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
       const records=[];
       for(let i=0;i<tests.length;i++){
         const test=tests[i];
-        const label=test.road+" "+test.junction+(test.label?" — "+test.label:"");
+        const label=test.type==="marker"?test.road+" "+test.reference+" — "+test.label:test.road+" "+test.junction+(test.label?" — "+test.label:"");
         status.textContent="Running "+(i+1)+" of "+tests.length+": "+label;
         let parsed;
         if(test.type==="marker"){
