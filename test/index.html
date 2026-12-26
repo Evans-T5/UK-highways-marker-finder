@@ -1062,7 +1062,9 @@
         const storedReference = normalise(post.reference).replace(/^P(?=\d)/, "");
         const enteredReference = search.replace(/^P(?=\d)/, "");
         const referenceMatches = !search ||
-          storedReference === enteredReference;
+          storedReference === enteredReference ||
+          (storedReference.startsWith(enteredReference) &&
+           /^[A-Z]$/.test(storedReference.slice(enteredReference.length)));
 
         const roadMatches = !roadSearch ||
           normalise(post.road) === roadSearch;
