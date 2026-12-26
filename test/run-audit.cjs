@@ -43,7 +43,7 @@ const port = 8765;
     await page.waitForFunction(() => {
       const status = document.querySelector("#status")?.textContent || "";
       return status.includes("All automated searches completed") || status.startsWith("Audit stopped:");
-    }, { timeout: 600000 });
+    });
 
     const status = await page.locator("#status").textContent();
     if (!status.includes("All automated searches completed")) {
@@ -68,7 +68,7 @@ const port = 8765;
       )
     }, null, 2));
 
-    if (!report.dataLoad?.geo?.includes("29 of 29 files loaded")) {
+    if (!/29 of 29 files loaded/.test(report.dataLoad?.geo || "")) {
       throw new Error("Expected all 29 map data files to load. Actual: " + report.dataLoad?.geo);
     }
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
