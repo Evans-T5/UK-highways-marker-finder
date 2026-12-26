@@ -844,7 +844,9 @@
       });
 
       if (!evidenceRanked.length) {
-        const diagnostic = ranked.slice(0, 15).map(function (entry, index) {
+        const diagnostic = ranked.slice().sort(function (a, b) {
+          return a.roadLinkDistance - b.roadLinkDistance;
+        }).slice(0, 15).map(function (entry, index) {
           const j = entry.junction;
           return (index + 1) + ". " + (j.name || "Unnamed junction") +
             " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
@@ -862,7 +864,7 @@
           " — numbered points exist, but no " + road +
           " A/B marker post or matching mainline geometry was found. " +
           "No junction has been selected. Nearby motorway-link distances below are diagnostic only and are NOT used to confirm a junction.\n\n" +
-          "Candidate checks:\n" + diagnostic;
+          "Candidate checks (nearest matching motorway links first; diagnostic only):\n" + diagnostic;
         document.getElementById("nearby").textContent =
           "No junction selected. Mainline evidence is missing; nearby motorway links are shown only as diagnostic clues.";
         setStatus("Could not safely associate the numbered point with " + road + ".");
