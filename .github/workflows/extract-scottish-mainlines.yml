@@ -1,6 +1,10 @@
 name: Extract Scottish M8 and M9 mainline geometry
 
 on:
+  push:
+    branches: [scottish-mainline-diagnostics]
+    paths:
+      - ".github/workflows/extract-scottish-mainlines.yml"
   workflow_dispatch:
 
 permissions:
