@@ -83,7 +83,7 @@ const port = 8765;
     }
     const requiredMatches = [
       "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
-      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M58 J6"
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26"
     ];
     for (const label of requiredMatches) {
       const result = report.results.find(item => item.label === label);
