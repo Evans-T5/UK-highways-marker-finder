@@ -1,0 +1,45 @@
+name: Test-branch junction audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "test/**"
+      - ".github/workflows/test-branch-audit.yml"
+  push:
+    branches: [scottish-mainline-diagnostics]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright
+        run: npm install --no-save playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the full browser audit
+        run: node test/run-audit.cjs
+
+      - name: Save audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junction-audit-report
+          path: test/automated-audit-report.json
+          if-no-files-found: warn
+          retention-days: 14
