@@ -389,7 +389,7 @@
       const junctionKeys = new Set();
       const slipKeys = new Set();
       let loadedFiles = 0;
-      const totalFiles = geojsonFileNames.length + 2;
+      const totalFiles = geojsonFileNames.length + 3;
       const failedFiles = [];
 
       document.getElementById("geoMessage").textContent =
@@ -471,6 +471,41 @@
       } catch (error) {
         console.error("Could not load M25/A282 mainline data", error);
         failedFiles.push("M25_A282_mainline.geojson");
+      }
+
+      // Load independently sourced Scottish M8/M9 motorway mainline geometry.
+      // Only highway=motorway LineStrings with exact M8/M9 refs are accepted.
+      try {
+        const response = await fetch("./scotland-m8-m9-mainline.geojson");
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        const features = data.type === "FeatureCollection" ? data.features : [data];
+        features.forEach(function (feature) {
+          if (!feature || !feature.geometry) return;
+          const props = feature.properties || {};
+          const highway = String(props.highway || "").toLowerCase();
+          const ref = String(props.ref || "").toUpperCase().replace(/\\s/g, "");
+          if (highway !== "motorway" || !["M8", "M9"].includes(ref)) return;
+          if (feature.geometry.type !== "LineString" &&
+              feature.geometry.type !== "MultiLineString") return;
+          const paths = feature.geometry.type === "LineString"
+            ? [feature.geometry.coordinates]
+            : feature.geometry.coordinates;
+          paths.forEach(function (coordinates) {
+            if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+            mainlineRoads.push({
+              coordinates: coordinates,
+              highway: highway,
+              name: props.name || "",
+              ref: ref,
+              tags: Object.assign({}, props)
+            });
+          });
+        });
+        loadedFiles++;
+      } catch (error) {
+        console.error("Could not load Scottish M8/M9 mainline data", error);
+        failedFiles.push("scotland-m8-m9-mainline.geojson");
       }
 
       // Load curated test-only junction candidates. These are approximate
