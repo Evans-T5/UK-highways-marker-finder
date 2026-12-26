@@ -25,6 +25,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
 <p>Additional coverage probes: M1, M3, M4, M5, M6, M8, M9, M11, M23, M27, M40, M42, M60 and M62.</p>
 <p class="muted">These probes show whether the current data and matching rules return a result. A MATCH is not independent proof that the numbered point is the correct real-world junction. Green links are proximity matches and are not confirmed physical connections.</p>
 <button id="run">Run automated tests</button>
+<button id="download" disabled>Download test report</button>
+<p class="muted">After the audit finishes, download the report and attach that file to your ChatGPT conversation. It includes every test result and the full diagnostics.</p>
 <div id="status" class="status">Ready. Press the button to load the test finder and begin.</div>
 <div id="loadInfo" class="muted"></div>
 </div>
@@ -71,6 +73,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
   const rows=document.getElementById("rows");
   const summary=document.getElementById("summary");
   const diagnostics=document.getElementById("diagnostics");
+  const downloadButton=document.getElementById("download");
+  let lastReport=null;
+  let lastRecords=[];
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function textOf(doc,id){return doc.getElementById(id)?.textContent?.trim()||"";}
   async function waitForReady(){
@@ -110,7 +115,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
     return {outcome,points,links,details:result};
   }
   async function run(){
-    runButton.disabled=true;rows.innerHTML="";diagnostics.textContent="";
+    runButton.disabled=true;downloadButton.disabled=true;lastReport=null;lastRecords=[];rows.innerHTML="";diagnostics.textContent="";
     summary.textContent="Loading data and preparing "+tests.length+" searches…";
     try{
       status.textContent="Waiting for the existing test finder to finish loading all databases…";
@@ -166,14 +171,29 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
       const matched=records.filter(r=>r.outcome==="MATCH"||r.outcome==="PASS").length;
       const failed=records.filter(r=>r.outcome==="NO NUMBERED POINT"||r.outcome==="NOT CONFIRMED"||r.outcome==="FAIL").length;
       const checked=records.filter(r=>r.outcome==="CHECK").length;
+      lastRecords=records;
+      lastReport={createdAt:new Date().toISOString(),page:location.href,testCount:records.length,matched,failed,checked,dataLoad:{csv:loaded.csv,geo:loaded.geo,status:loaded.pageStatus},results:records,fullDiagnostics:diagnostics.textContent};
       summary.textContent="Finished: "+matched+" matched, "+failed+" not matched/confirmed, "+checked+" need review, out of "+records.length+" searches.";
-      status.textContent="All automated searches completed. Review any failed or CHECK rows.";
+      status.textContent="All automated searches completed. Download the report to share the results.";
+      downloadButton.disabled=false;
     }catch(error){
       status.textContent="Audit stopped: "+error.message;
       diagnostics.textContent+="\nERROR\n"+error.stack;
       summary.textContent="The audit could not complete. See the diagnostic output.";
+      lastReport={createdAt:new Date().toISOString(),page:location.href,error:error.message,results:lastRecords,fullDiagnostics:diagnostics.textContent};
+      downloadButton.disabled=false;
     }finally{runButton.disabled=false;}
   }
+  downloadButton.addEventListener("click",function(){
+    if(!lastReport)return;
+    const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="uk-highways-audit-report-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   runButton.addEventListener("click",run);
   // Start automatically so the audit can run without requiring a tap on mobile.
   window.addEventListener("load",function(){setTimeout(run,300);},{once:true});
