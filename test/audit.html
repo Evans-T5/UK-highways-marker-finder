@@ -21,7 +21,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
 <p>This separate test page automatically runs searches against the existing test finder when opened. It does not edit the finder or its datasets. You can also rerun the audit with the button.</p>
 <div class="panel">
 <h2>Test plan</h2>
-<p>Core checks: M25 J1A/J1B and J2–J30, M1 J29A, and M6 J6 (Spaghetti Junction).</p>
+<p>Core checks: M25 J1A/J1B and J2–J30, M1 J29A, and M6 J6 (Spaghetti Junction). Marker regression checks: M1 210/5 must return exactly P210/5A and P210/5B.</p>
 <p>Additional coverage probes: M1, M3, M4, M5, M6, M8, M9, M11, M23, M27, M40, M42, M60 and M62.</p>
 <p class="muted">These probes show whether the current data and matching rules return a result. A MATCH is not independent proof that the numbered point is the correct real-world junction. Green links are proximity matches and are not confirmed physical connections.</p>
 <button id="run">Run automated tests</button>
@@ -49,6 +49,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
     ...Array.from({length:29},(_,i)=>({road:"M25",junction:"J"+(i+2)})),
     {road:"M1",junction:"J29A"},
     {road:"M6",junction:"J6",label:"Spaghetti Junction"},
+    {type:"marker",road:"M1",reference:"210/5",expected:["P210/5A","P210/5B"],label:"M1 base reference 210/5"},
+    {type:"marker",road:"M1",reference:"P210/5A",expected:["P210/5A"],label:"M1 exact reference P210/5A"},
     // Wider coverage probes across the UK motorway network.
     ...[
       ["M1","J6A"],["M1","J10"],["M1","J19"],["M1","J23A"],["M1","J28"],
@@ -124,16 +126,33 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
         const test=tests[i];
         const label=test.road+" "+test.junction+(test.label?" — "+test.label:"");
         status.textContent="Running "+(i+1)+" of "+tests.length+": "+label;
-        search.value=test.road+" "+test.junction;road.value="";
-        button.click();
-        await wait(80);
-        const result=results.textContent||"";
-        const near=nearby.textContent||"";
-        const parsed=parseResult(result,near);
+        let parsed;
+        if(test.type==="marker"){
+          search.value=test.reference;road.value=test.road;
+          button.click();
+          await wait(80);
+          const actual=Array.from(results.querySelectorAll(".result strong"))
+            .map(el=>el.textContent.trim()).sort();
+          const expected=test.expected.slice().sort();
+          const passed=JSON.stringify(actual)===JSON.stringify(expected);
+          parsed={
+            outcome:passed?"PASS":"FAIL",
+            points:actual.length,
+            links:0,
+            details:"Expected exactly ["+expected.join(", ")+"]; found ["+actual.join(", ")+"]"
+          };
+        }else{
+          search.value=test.road+" "+test.junction;road.value="";
+          button.click();
+          await wait(80);
+          const result=results.textContent||"";
+          const near=nearby.textContent||"";
+          parsed=parseResult(result,near);
+        }
         const record={label,...parsed};
         records.push(record);
         const tr=document.createElement("tr");
-        const outcomeClass=parsed.outcome==="MATCH"?"pass":parsed.outcome==="CHECK"?"warn":"fail";
+        const outcomeClass=(parsed.outcome==="MATCH"||parsed.outcome==="PASS")?"pass":parsed.outcome==="CHECK"?"warn":"fail";
         [label,parsed.outcome,String(parsed.points),String(parsed.links),parsed.details.replace(/\s+/g," ").slice(0,240)].forEach((value,index)=>{
           const td=document.createElement("td");td.textContent=value;
           if(index===1)td.className=outcomeClass;
@@ -143,8 +162,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
         diagnostics.textContent+="\n"+label+" — "+parsed.outcome+"; points="+parsed.points+"; nearby links="+parsed.links+"\n"+parsed.details+"\n";
         await wait(40);
       }
-      const matched=records.filter(r=>r.outcome==="MATCH").length;
-      const failed=records.filter(r=>r.outcome==="NO NUMBERED POINT"||r.outcome==="NOT CONFIRMED").length;
+      const matched=records.filter(r=>r.outcome==="MATCH"||r.outcome==="PASS").length;
+      const failed=records.filter(r=>r.outcome==="NO NUMBERED POINT"||r.outcome==="NOT CONFIRMED"||r.outcome==="FAIL").length;
       const checked=records.filter(r=>r.outcome==="CHECK").length;
       summary.textContent="Finished: "+matched+" matched, "+failed+" not matched/confirmed, "+checked+" need review, out of "+records.length+" searches.";
       status.textContent="All automated searches completed. Review any failed or CHECK rows.";
