@@ -1,0 +1,59 @@
+name: Extract Scottish M8 and M9 mainline geometry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install Osmium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
+      - name: Download public Scotland OSM extract
+        run: |
+          curl -L --fail --retry 3 \
+            https://download.geofabrik.de/europe/united-kingdom/scotland-latest.osm.pbf \
+            -o scotland-latest.osm.pbf
+
+      - name: Extract motorway mainline ways
+        run: |
+          osmium tags-filter scotland-latest.osm.pbf w/highway=motorway -o motorway.osm.pbf
+          osmium export motorway.osm.pbf -o motorway.geojson
+          python3 - <<'PY'
+          import json
+          with open("motorway.geojson", encoding="utf-8") as f:
+              data = json.load(f)
+          wanted = []
+          for feature in data.get("features", []):
+              props = feature.get("properties") or {}
+              ref = str(props.get("ref", "")).upper().replace(" ", "")
+              if ref in ("M8", "M9"):
+                  wanted.append(feature)
+          out = {
+              "type": "FeatureCollection",
+              "name": "Scotland M8 and M9 motorway mainline ways",
+              "source": "Geofabrik public Scotland OpenStreetMap extract",
+              "features": wanted
+          }
+          with open("scotland-m8-m9-mainline.geojson", "w", encoding="utf-8") as f:
+              json.dump(out, f, separators=(",", ":"))
+          print("M8/M9 mainline ways:", len(wanted))
+          print("M8:", sum(1 for x in wanted if str((x.get("properties") or {}).get("ref", "")).upper().replace(" ", "") == "M8"))
+          print("M9:", sum(1 for x in wanted if str((x.get("properties") or {}).get("ref", "")).upper().replace(" ", "") == "M9"))
+          if not wanted:
+              raise SystemExit("No M8/M9 mainline ways found; refusing to publish an empty extract.")
+          PY
+
+      - name: Upload extracted geometry for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: scotland-m8-m9-mainline-geometry
+          path: scotland-m8-m9-mainline.geojson
+          retention-days: 14
