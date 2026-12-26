@@ -68,7 +68,7 @@ const port = 8765;
       )
     }, null, 2));
 
-    if (!/29 of 29 files loaded/.test(report.dataLoad?.geo || "")) {
+    if (!/loaded from 29 of 29 files/.test(report.dataLoad?.geo || "")) {
       throw new Error("Expected all 29 map data files to load. Actual: " + report.dataLoad?.geo);
     }
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
