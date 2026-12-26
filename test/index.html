@@ -1108,17 +1108,36 @@
       slipLayer.clearLayers();
 
       const boundsPoints = [];
+      // The two OSM J1A nodes sit on opposite sides of the Littlebrook
+      // interchange area. Keep both as evidence points, but add a clearly
+      // labelled midpoint so the map also identifies the interchange area.
+      const littlebrookMidpoint =
+        road === "M25" && junctionRef === "1A" &&
+        confirmedEntries.length === 2 &&
+        confirmedEntries.every(function (entry) {
+          return (entry.junction.name || "").toLowerCase().includes("littlebrook");
+        })
+          ? {
+              lat: confirmedEntries.reduce(function (sum, entry) {
+                return sum + entry.junction.lat;
+              }, 0) / confirmedEntries.length,
+              lon: confirmedEntries.reduce(function (sum, entry) {
+                return sum + entry.junction.lon;
+              }, 0) / confirmedEntries.length
+            }
+          : null;
+
       confirmedEntries.forEach(function (entry, index) {
         const j = entry.junction;
         boundsPoints.push([j.lat, j.lon]);
         L.circleMarker([j.lat, j.lon], {
-          radius: 9,
-          color: "#d71920",
-          fillColor: "#d71920",
+          radius: littlebrookMidpoint ? 6 : 9,
+          color: littlebrookMidpoint ? "#b36b00" : "#d71920",
+          fillColor: littlebrookMidpoint ? "#f0ad4e" : "#d71920",
           fillOpacity: 1,
           weight: 2
         }).bindPopup(
-          "<b>" + road + " J" + junctionRef + " — point " +
+          "<b>" + road + " J" + junctionRef + " — mapped point " +
           (index + 1) + "</b><br>" + (j.name || "Junction") +
           "<br>Nearest " + road + " A/B mainline post: " +
           (entry.nearestPost
@@ -1131,6 +1150,23 @@
             : "")
         ).addTo(junctionLayer);
       });
+
+      if (littlebrookMidpoint) {
+        boundsPoints.push([littlebrookMidpoint.lat, littlebrookMidpoint.lon]);
+        L.circleMarker([littlebrookMidpoint.lat, littlebrookMidpoint.lon], {
+          radius: 11,
+          color: "#8b0000",
+          fillColor: "#e31a1c",
+          fillOpacity: 1,
+          weight: 3
+        }).bindPopup(
+          "<b>M25 J1A — approximate Littlebrook interchange centre</b><br>" +
+          "Midpoint of the two mapped Littlebrook junction points.<br>" +
+          littlebrookMidpoint.lat.toFixed(6) + ", " +
+          littlebrookMidpoint.lon.toFixed(6) +
+          "<br>This is a map reference, not a surveyed junction coordinate."
+        ).addTo(junctionLayer);
+      }
 
       nearbyRoads.slice(0, 100).forEach(function (entry) {
         const latlngs = entry.item.coordinates.map(function (p) {
@@ -1218,6 +1254,12 @@
         (MAX_JUNCTION_CLUSTER_DISTANCE / 1000) + "km) by either an A/B mainline post within " +
         MAX_MAINLINE_MARKER_POST_DISTANCE + "m or matching mainline within " +
         MAX_MAINLINE_DISTANCE + "m. J/K/L/M slip posts are listed separately.\n\n" +
+        (littlebrookMidpoint
+          ? "MAP REFERENCE: approximate Littlebrook interchange centre at " +
+            littlebrookMidpoint.lat.toFixed(6) + ", " +
+            littlebrookMidpoint.lon.toFixed(6) +
+            " (midpoint of the two mapped points; not a surveyed coordinate).\n\n"
+          : "") +
         "NUMBERED JUNCTION POINTS:\n" + pointDiagnostics.join("\n") +
         "\n\nNearby link geometries (within " + MAX_NEARBY_SLIP_DISTANCE +
         "m; displayed without requiring direction or road-name tags):\n" +
