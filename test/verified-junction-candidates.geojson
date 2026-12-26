@@ -1,0 +1,65 @@
+{
+  "type": "FeatureCollection",
+  "name": "Verified test junction candidates",
+  "description": "Test-only approximate candidate points for auditing missing motorway junction records. Coordinates are manually sourced reference locations, not authoritative OSM junction-node coordinates. Existing marker-post and mapped-mainline matching rules remain responsible for confirming road association.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "motorway_junction",
+        "ref": "19",
+        "junction:ref": "19",
+        "motorway": "M1",
+        "name": "Catthorpe Interchange",
+        "test_only": true,
+        "source": "National Highways junction identification and published geographic references",
+        "source_note": "Approximate Catthorpe Interchange reference coordinate; validate against M1 marker-post evidence before accepting."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -1.174984,
+          52.399835
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "motorway_junction",
+        "ref": "3",
+        "junction:ref": "3",
+        "name": "Southampton (M271) Interchange",
+        "test_only": true,
+        "source": "Published M27 junction reference",
+        "source_note": "Approximate M27 J3 reference coordinate; validate against M27 marker-post evidence before accepting."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -1.4764,
+          50.9458
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "motorway_junction",
+        "ref": "9",
+        "junction:ref": "9",
+        "name": "Wendlebury Interchange",
+        "test_only": true,
+        "source": "Roads.org.uk and published M40 junction reference",
+        "source_note": "Approximate M40 J9 reference coordinate; validate against M40 marker-post evidence before accepting."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -1.1985,
+          51.8688
+        ]
+      }
+    }
+  ]
+}
