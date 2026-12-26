@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 65) {
-      throw new Error("Expected 65 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 66) {
+      throw new Error("Expected 66 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -83,7 +83,7 @@ const port = 8765;
     }
     const requiredMatches = [
       "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
-      "M8 J1", "M9 J1A", "M27 J3", "M40 J9"
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M58 J6"
     ];
     for (const label of requiredMatches) {
       const result = report.results.find(item => item.label === label);
