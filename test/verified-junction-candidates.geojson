@@ -9,6 +9,7 @@
         "highway": "motorway_junction",
         "ref": "19",
         "junction:ref": "19",
+        "motorway": "M1",
         "name": "Catthorpe Interchange",
         "test_only": true,
         "source": "National Highways junction identification and published geographic references",
