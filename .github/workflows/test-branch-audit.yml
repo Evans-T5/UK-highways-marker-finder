@@ -38,11 +38,16 @@ jobs:
       - name: Run app acceptance checks
         run: node test/run-app-acceptance.cjs
 
-      - name: Save audit report
+      - name: Run A1(M) road reconnaissance
+        run: node test/run-a-road-reconnaissance.cjs
+
+      - name: Save audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: junction-audit-report
-          path: test/automated-audit-report.json
+          name: junction-and-a-road-audit-reports
+          path: |
+            test/automated-audit-report.json
+            test/a-road-reconnaissance-report.json
           if-no-files-found: warn
           retention-days: 14
