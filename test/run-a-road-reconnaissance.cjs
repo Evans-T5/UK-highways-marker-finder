@@ -10,16 +10,19 @@ const port = 8767;
 
 const candidates = [
   ["A1M", "J15", "Sawtry"], ["A1M", "J16", "Norman Cross"],
-  ["A1M", "J17", "Fletton Parkway"], ["A1M", "J35", "Wadworth Interchange"],
-  ["A1M", "J36", "Warmsworth Interchange"], ["A1M", "J37", "Marr"],
-  ["A1M", "J38", "Redhouse"], ["A1M", "J40", "Darrington Interchange"],
-  ["A1M", "J41", "Holmfield Interchange"], ["A1M", "J42", "Selby Fork Interchange"],
-  ["A1M", "J43", "Hook Moor"], ["A1M", "J44", "Bramham"],
-  ["A1M", "J45", "Grange Moor Roundabout"], ["A1M", "J46", "Kirk Deighton Interchange"],
-  ["A1M", "J47", "Allerton Park Interchange"], ["A1M", "J48", "Dishforth Interchange"],
+  ["A1M", "J17", "Fletton Parkway"], ["A1M", "J34", "Blyth Interchange"],
+  ["A1M", "J35", "Wadworth Interchange"], ["A1M", "J36", "Warmsworth Interchange"],
+  ["A1M", "J37", "Marr"], ["A1M", "J38", "Redhouse"],
+  ["A1M", "J40", "Darrington Interchange"], ["A1M", "J41", "Holmfield Interchange"],
+  ["A1M", "J42", "Selby Fork Interchange"], ["A1M", "J43", "Hook Moor"],
+  ["A1M", "J44", "Bramham"], ["A1M", "J45", "Grange Moor Roundabout"],
+  ["A1M", "J46", "Kirk Deighton Interchange"], ["A1M", "J47", "Allerton Park Interchange"],
+  ["A1M", "J48", "Unnamed junction (A6055/A168)"],
   ["A1M", "J49", "Dishforth Interchange"], ["A1M", "J50", "Baldersby Interchange"],
-  ["A1M", "J51", "Leeming Interchange"], ["A1M", "J56", "Barton Junction"],
-  ["A1M", "J58", "Burtree Interchange"], ["A1M", "J60", "Bradbury"],
+  ["A1M", "J51", "Leeming Interchange"], ["A1M", "J52", "Catterick Central"],
+  ["A1M", "J53", "Scotch Corner"], ["A1M", "J56", "Barton Junction"],
+  ["A1M", "J57", "Blackwell Roundabout"], ["A1M", "J58", "Burtree Interchange"],
+  ["A1M", "J59", "Aycliffe Interchange"], ["A1M", "J60", "Bradbury"],
   ["A1M", "J61", "Bowburn Interchange"], ["A1M", "J62", "Carrville Interchange"],
   ["A1M", "J63", "Blind Lane"], ["A1M", "J64", "Washington"],
   ["A1M", "J65", "Birtley"]
@@ -87,7 +90,7 @@ function assert(condition, message) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "A1(M) reconnaissance; app queries use the full J-prefixed junction reference.",
+      purpose: "A1(M) reconnaissance for all 32 numbered junctions from J15 to J65; app queries use the full J-prefixed junction reference. Candidate names checked against the published A1(M) junction list.",
       dataLoad: { csv, geo },
       candidateCount: records.length,
       counts: {
