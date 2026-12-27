@@ -46,29 +46,35 @@ function assert(condition, message) {
     assert(geo.includes("30 of 30 files"), "Expected all 30 map files: " + geo);
 
     const markerCases = [
-      ["A1M", "P118/9A", "A1(M) Leeming segment"],
-      ["A1M", "P0/8B", "A1(M) Barton segment"],
-      ["A1", "P124/3A", "A1-coded A1(M) Catterick segment"],
-      ["A1", "P125/2A", "A1-coded A1(M) Catterick segment"],
-      ["A1", "P131/5B", "A1-coded A1(M) Scotch Corner segment"],
-      ["A1", "P132/4B", "A1-coded A1(M) Scotch Corner segment"],
-      ["A14", "P35/5B", "A14"],
-      ["A38", "P433/7A", "A38"],
-      ["A46", "P1/0B", "A46"],
-      ["A50", "P71/3B", "A50"]
+      ["A1M", "P118/9A", "A1(M) Leeming segment", [["54.303778", "-1.570019"]]],
+      ["A1M", "P0/8B", "A1(M) J35 and J56 sections", [["53.393121", "-1.071154"], ["54.470534", "-1.663398"]]],
+      ["A1", "P124/3A", "A1-coded A1(M) Catterick segment", [["53.256068", "-0.922892"], ["54.376571", "-1.646601"]]],
+      ["A1", "P125/2A", "A1-coded A1(M) Catterick segment", [["53.258729", "-0.934848"], ["54.383287", "-1.653703"]]],
+      ["A1", "P131/5B", "A1-coded A1(M) Scotch Corner segment", [["53.288728", "-1.011344"], ["54.438239", "-1.668442"]]],
+      ["A1", "P132/4B", "A1-coded A1(M) Scotch Corner segment", [["53.291634", "-1.023683"], ["54.446983", "-1.668279"]]],
+      ["A14", "P35/5B", "A14", [["52.371720", "-0.712857"]]],
+      ["A38", "P433/7A", "A38", [["52.841193", "-1.601788"]]],
+      ["A46", "P1/0B", "A46", [["52.642942", "-1.222381"]]],
+      ["A50", "P71/3B", "A50", [["52.845076", "-1.298731"]]]
     ];
 
     const markerResults = [];
-    for (const [road, reference, section] of markerCases) {
+    for (const [road, reference, section, expectedCoordinates] of markerCases) {
       await page.locator("#markerSearch").fill(reference);
       await page.locator("#roadSearch").fill(road);
       await page.locator("#searchButton").click();
       await page.locator("#results .result").first().waitFor();
       const resultCount = await page.locator("#results .result").count();
       const resultText = await page.locator("#results").innerText();
-      assert(resultCount === 1, road + " " + reference + " should return exactly one result; found " + resultCount);
+      assert(resultCount === expectedCoordinates.length,
+        road + " " + reference + " should return " + expectedCoordinates.length +
+        " result(s) because this reference repeats on the route; found " + resultCount);
       assert(resultText.includes(reference), road + " search did not return " + reference);
-      markerResults.push({ road, reference, section, resultCount, outcome: "PASS" });
+      for (const [lat, lon] of expectedCoordinates) {
+        assert(resultText.includes(lat + ", " + lon),
+          road + " " + reference + " omitted expected location " + lat + ", " + lon);
+      }
+      markerResults.push({ road, reference, section, resultCount, expectedCoordinates, outcome: "PASS" });
     }
 
     // The marker gazetteer identifies the Catterick and Scotch Corner A1(M)
