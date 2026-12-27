@@ -117,6 +117,8 @@ const port = 8765;
       { label: "M6 J21A", points: 4, names: ["Croft Interchange"], markerPosts: ["P307/0A", "P307/5B", "P307/0B", "P305/9A"] },
       // Catshill is the M5 J4A / M42 connection; retain all three independently anchored numbered points.
       { label: "M5 J4A", points: 3, names: ["Catshill"], markerPosts: ["P27/6B", "P27/3A", "P25/5A"] },
+      // Tingley is M62 J28; retain both independently anchored numbered points.
+      { label: "M62 J28", points: 2, names: ["Tingley Roundabout"], markerPosts: ["P111/6A", "P112/6A"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
