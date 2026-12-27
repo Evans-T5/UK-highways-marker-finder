@@ -54,13 +54,15 @@ async function waitForResults(page) {
 
     const cases = [
       {
-        query: "A1M J52",
+        query: "J52",
+        road: "A1M",
         name: "Catterick Central",
         anchors: ["P124/3A", "P125/2A"],
         distances: ["86m", "28m"]
       },
       {
-        query: "A1M J53",
+        query: "J53",
+        road: "A1M",
         name: "Scotch Corner",
         anchors: ["P131/5B", "P132/4B"],
         distances: ["17m", "33m"]
@@ -70,7 +72,7 @@ async function waitForResults(page) {
     const results = [];
     for (const item of cases) {
       await page.locator("#markerSearch").fill(item.query);
-      await page.locator("#roadSearch").fill("");
+      await page.locator("#roadSearch").fill(item.road);
       await page.locator("#searchButton").click();
       await waitForResults(page);
       const resultText = await page.locator("#results").innerText();
