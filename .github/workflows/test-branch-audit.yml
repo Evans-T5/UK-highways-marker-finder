@@ -41,6 +41,9 @@ jobs:
       - name: Run A1(M) road reconnaissance
         run: node test/run-a-road-reconnaissance.cjs
 
+      - name: Run A14 junction reconnaissance
+        run: node test/run-a14-reconnaissance.cjs
+
       - name: Run A-road marker-post acceptance checks
         run: node test/run-a-road-acceptance.cjs
 
@@ -55,5 +58,6 @@ jobs:
           path: |
             test/automated-audit-report.json
             test/a-road-reconnaissance-report.json
+            test/a14-reconnaissance-report.json
           if-no-files-found: warn
           retention-days: 14
