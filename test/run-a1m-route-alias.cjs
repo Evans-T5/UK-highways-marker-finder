@@ -89,6 +89,23 @@ async function waitForResults(page) {
       results.push({ query: item.query, name: item.name, anchors: item.anchors, distances: item.distances, outcome: "PASS" });
     }
 
+    // The same four A1-coded anchor nodes must not leak into A14 junction searches.
+    for (const item of [
+      { query: "J52", expected: "Claydon", excluded: "Catterick Central" },
+      { query: "J53", expected: "Whitehouse", excluded: "Scotch Corner" }
+    ]) {
+      await page.locator("#markerSearch").fill(item.query);
+      await page.locator("#roadSearch").fill("A14");
+      await page.locator("#searchButton").click();
+      await waitForResults(page);
+      const resultText = await page.locator("#results").innerText();
+      assert(resultText.includes(item.expected),
+        "A14 " + item.query + " should identify " + item.expected + ": " + resultText);
+      assert(!resultText.includes(item.excluded),
+        "A14 " + item.query + " incorrectly included crossing A1(M) junction " + item.excluded + ": " + resultText);
+      results.push({ query: "A14 " + item.query, expected: item.expected, excluded: item.excluded, outcome: "PASS" });
+    }
+
     // This exception is junction-evidence-only: exact marker searches must
     // still respect the source DD route code and reject A1-coded posts on A1M.
     await page.locator("#markerSearch").fill("P124/3A");
