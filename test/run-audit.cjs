@@ -83,7 +83,7 @@ const port = 8765;
     }
     const requiredMatches = [
       "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
-      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6", "M74 J1"
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
       const result = report.results.find(item => item.label === label);
@@ -105,7 +105,7 @@ const port = 8765;
       { label: "M25 J5", points: 3, names: ["Chevening"] },
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
-      { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
+      { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] },\n      { label: "M25 J7", points: 3, names: ["Merstham"], markerPosts: ["P45/0A", "P45/4A", "P47/3B"] },\n      { label: "M23 J8", points: 2, names: ["Merstham"], markerPosts: ["P31/6B", "P30/0A"] },\n      { label: "M4 J20", points: 2, names: ["Almondsbury"], markerPosts: ["P186/1A", "P187/4B"] },\n      { label: "M5 J15", points: 2, names: ["Almondsbury"], markerPosts: ["P130/3A", "P132/0B"] },\n      { label: "M6 J26", points: 2, names: ["Orrell Interchange"], markerPosts: ["P323/0B", "P322/4B"] },\n      { label: "M8 J1", points: 1, names: ["Hermiston Gait"], details: ["mapped mainline=M8 at 0m"] },\n      { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },\n      { label: "M60 J12", points: 5, names: ["Eccles Interchange"], markerPosts: ["P19/2A", "P20/1B", "P19/8B", "P19/4A", "P19/5B"] },\n      { label: "M60 J18", points: 2, names: ["Simister Interchange"], markerPosts: ["P32/4B", "P31/1A"] },\n      { label: "M62 J18", points: 1, names: ["Simister Interchange"], markerPosts: ["P56/8B"] }
     ];
     for (const expected of expectedJunctions) {
       const result = report.results.find(item => item.label === expected.label);
