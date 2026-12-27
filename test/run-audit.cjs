@@ -106,6 +106,7 @@ const port = 8765;
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M8 J1", points: 1, names: ["Hermiston Gait"] },
       { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },
+      { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
@@ -127,6 +128,12 @@ const port = 8765;
         if (!diagnostic.includes(phrase)) {
           throw new Error("Junction detail check failed for " + expected.label +
             ": expected diagnostic text not found: " + phrase + ".");
+        }
+      }
+      for (const markerPost of expected.markerPosts || []) {
+        if (!diagnostic.includes(markerPost)) {
+          throw new Error("Junction marker-post anchor check failed for " + expected.label +
+            ": expected marker post not found: " + markerPost + ".");
         }
       }
     }
