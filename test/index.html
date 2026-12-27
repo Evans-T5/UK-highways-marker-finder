@@ -773,12 +773,22 @@
         return true;
       }
 
-      function containsJunctionNumber(value) {
+      function containsJunctionNumber(value, allowBareNumber) {
         const raw = String(value || "").trim().toUpperCase();
         const compactValue = normalise(raw);
         if (!raw) return false;
-        if (compactValue === junctionRef || compactValue === "J" + junctionRef) return true;
-        return new RegExp("(^|[^A-Z0-9])J?" + junctionRef + "($|[^A-Z0-9])").test(raw);
+
+        // Reference fields may contain a bare junction number (for example
+        // ref=1). Descriptive names must explicitly say J1 or Junction 1;
+        // otherwise an unrelated name such as "Dock Gate 1" can be mistaken
+        // for A14 J1.
+        if (allowBareNumber) {
+          if (compactValue === junctionRef || compactValue === "J" + junctionRef) return true;
+          return new RegExp("(^|[^A-Z0-9])J?" + junctionRef + "($|[^A-Z0-9])").test(raw);
+        }
+
+        return new RegExp("(^|[^A-Z0-9])(?:J\\s*|JUNCTION\\s+)" +
+          junctionRef + "($|[^A-Z0-9])").test(raw);
       }
 
       // Route-specific corrections for OSM junction nodes whose ref belongs
@@ -818,11 +828,14 @@
           junctionRouteOverrides[tags["@id"]] || ""
         );
         if (assignedRoad && assignedRoad !== road) return false;
-        return [
-          j.ref, j.junctionTag, j.name,
-          tags["junction:ref"], tags.ref, tags.name,
-          tags.official_name, tags.description
-        ].some(containsJunctionNumber);
+        const referenceFields = [
+          j.ref, j.junctionTag, tags["junction:ref"], tags.ref
+        ];
+        const descriptiveFields = [
+          j.name, tags.name, tags.official_name, tags.description
+        ];
+        return referenceFields.some(value => containsJunctionNumber(value, true)) ||
+          descriptiveFields.some(value => containsJunctionNumber(value, false));
       });
 
       if (!numberedCandidates.length) {
