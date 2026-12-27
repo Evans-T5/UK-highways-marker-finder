@@ -47,6 +47,9 @@ jobs:
       - name: Run A14 junction reconnaissance
         run: node test/run-a14-reconnaissance.cjs
 
+      - name: Run A14 J1 exact-reference regression acceptance
+        run: node test/run-a14-j1-identity-acceptance.cjs
+
       - name: Run A-road marker-post acceptance checks
         run: node test/run-a-road-acceptance.cjs
 
@@ -63,5 +66,6 @@ jobs:
             test/a-road-reconnaissance-report.json
             test/a1m-j5-acceptance-report.json
             test/a14-reconnaissance-report.json
+            test/a14-j1-identity-acceptance-report.json
           if-no-files-found: warn
           retention-days: 14
