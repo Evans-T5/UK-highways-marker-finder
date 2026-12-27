@@ -153,7 +153,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
           await wait(80);
           const result=results.textContent||"";
           const near=nearby.textContent||"";
-          parsed=parseResult(result,near);\n          if(test.expectNoMatch && parsed.outcome==="NOT CONFIRMED") parsed.outcome="SAFE REJECTION";
+          parsed=parseResult(result,near);
+          if(test.expectNoMatch && parsed.outcome==="NOT CONFIRMED") parsed.outcome="SAFE REJECTION";
         }
         const record={label,...parsed};
         records.push(record);
