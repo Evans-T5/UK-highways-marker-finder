@@ -107,6 +107,7 @@ const port = 8765;
       { label: "M8 J1", points: 1, names: ["Hermiston Gait"] },
       { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },
       { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
+      { label: "M60 J12", points: 5, names: ["Eccles Interchange"], markerPosts: ["P19/2A", "P20/1B", "P19/8B", "P19/4A", "P19/5B"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
