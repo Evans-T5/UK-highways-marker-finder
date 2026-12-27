@@ -50,6 +50,9 @@ jobs:
       - name: Run A12 junction reconnaissance
         run: node test/run-a12-reconnaissance.cjs
 
+      - name: Run A12 unconfirmed candidate diagnostics
+        run: node test/run-a12-candidate-diagnostics.cjs
+
       - name: Run A14 J1 exact-reference regression acceptance
         run: node test/run-a14-j1-identity-acceptance.cjs
 
@@ -70,6 +73,7 @@ jobs:
             test/a1m-j5-acceptance-report.json
             test/a14-reconnaissance-report.json
             test/a12-reconnaissance-report.json
+            test/a12-candidate-diagnostics-report.json
             test/a14-j1-identity-acceptance-report.json
           if-no-files-found: warn
           retention-days: 14
