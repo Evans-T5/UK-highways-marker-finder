@@ -96,6 +96,14 @@ const port = 8765;
     // rules. These identity checks also guard the expected local point count
     // and known interchange name for a small set of independently reviewed
     // junctions, so a wrong numbered point cannot silently pass the audit.
+    const safeRejection = report.results.find(item => item.label === "M74 J1");
+    if (!safeRejection || safeRejection.outcome !== "SAFE REJECTION" ||
+        !safeRejection.details.includes("Kingston") ||
+        !safeRejection.details.includes("No junction has been selected") ||
+        !safeRejection.details.includes("no M74 A/B marker post")) {
+      throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
+    }
+
     const expectedJunctions = [
       { label: "M25 J1A", points: 2, names: ["Littlebrook"], details: ["MAP REFERENCE: approximate Littlebrook interchange centre"] },
       { label: "M25 J1B", points: 1, names: ["Princes Road"] },
@@ -105,7 +113,17 @@ const port = 8765;
       { label: "M25 J5", points: 3, names: ["Chevening"] },
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
-      { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] },\n      { label: "M25 J7", points: 3, names: ["Merstham"], markerPosts: ["P45/0A", "P45/4A", "P47/3B"] },\n      { label: "M23 J8", points: 2, names: ["Merstham"], markerPosts: ["P31/6B", "P30/0A"] },\n      { label: "M4 J20", points: 2, names: ["Almondsbury"], markerPosts: ["P186/1A", "P187/4B"] },\n      { label: "M5 J15", points: 2, names: ["Almondsbury"], markerPosts: ["P130/3A", "P132/0B"] },\n      { label: "M6 J26", points: 2, names: ["Orrell Interchange"], markerPosts: ["P323/0B", "P322/4B"] },\n      { label: "M8 J1", points: 1, names: ["Hermiston Gait"], details: ["mapped mainline=M8 at 0m"] },\n      { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },\n      { label: "M60 J12", points: 5, names: ["Eccles Interchange"], markerPosts: ["P19/2A", "P20/1B", "P19/8B", "P19/4A", "P19/5B"] },\n      { label: "M60 J18", points: 2, names: ["Simister Interchange"], markerPosts: ["P32/4B", "P31/1A"] },\n      { label: "M62 J18", points: 1, names: ["Simister Interchange"], markerPosts: ["P56/8B"] }
+      { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] },
+      { label: "M25 J7", points: 3, names: ["Merstham"], markerPosts: ["P45/0A", "P45/4A", "P47/3B"] },
+      { label: "M23 J8", points: 2, names: ["Merstham"], markerPosts: ["P31/6B", "P30/0A"] },
+      { label: "M4 J20", points: 2, names: ["Almondsbury"], markerPosts: ["P186/1A", "P187/4B"] },
+      { label: "M5 J15", points: 2, names: ["Almondsbury"], markerPosts: ["P130/3A", "P132/0B"] },
+      { label: "M6 J26", points: 2, names: ["Orrell Interchange"], markerPosts: ["P323/0B", "P322/4B"] },
+      { label: "M8 J1", points: 1, names: ["Hermiston Gait"], details: ["mapped mainline=M8 at 0m"] },
+      { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },
+      { label: "M60 J12", points: 5, names: ["Eccles Interchange"], markerPosts: ["P19/2A", "P20/1B", "P19/8B", "P19/4A", "P19/5B"] },
+      { label: "M60 J18", points: 2, names: ["Simister Interchange"], markerPosts: ["P32/4B", "P31/1A"] },
+      { label: "M62 J18", points: 1, names: ["Simister Interchange"], markerPosts: ["P56/8B"] }
     ];
     for (const expected of expectedJunctions) {
       const result = report.results.find(item => item.label === expected.label);
@@ -119,6 +137,12 @@ const port = 8765;
         if (!diagnostic.toLowerCase().includes(name.toLowerCase())) {
           throw new Error("Junction identity check failed for " + expected.label +
             ": expected name not found: " + name + ".");
+        }
+      }
+      for (const markerPost of expected.markerPosts || []) {
+        if (!diagnostic.includes(markerPost)) {
+          throw new Error("Junction route-identity check failed for " + expected.label +
+            ": expected marker-post anchor not found: " + markerPost + ".");
         }
       }
       for (const phrase of expected.details || []) {
