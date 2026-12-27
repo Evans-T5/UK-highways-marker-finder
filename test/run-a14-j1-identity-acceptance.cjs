@@ -54,7 +54,7 @@ function assert(condition, message) {
       await page.waitForFunction(() =>
         !document.querySelector("#results")?.textContent.includes("Searching...")
       );
-      return document.locator("#results").innerText();
+      return page.locator("#results").innerText();
     }
 
     const j1 = await search("J1");
