@@ -84,8 +84,8 @@ function assert(condition, message) {
 
     const records = [];
     for (const [road, junction, expectedName] of candidates) {
-      await page.locator("#markerSearch").fill(road + " " + junction);
-      await page.locator("#roadSearch").fill("");
+      await page.locator("#markerSearch").fill(junction.replace(/^J/i, ""));
+      await page.locator("#roadSearch").fill(road);
       await page.locator("#searchButton").click();
       await page.waitForTimeout(120);
       const result = await page.locator("#results").innerText();
