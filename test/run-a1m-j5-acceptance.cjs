@@ -62,18 +62,26 @@ function distanceMetres(lat1, lon1, lat2, lon2) {
       if (!response.ok) throw new Error("Could not independently reload marker-post gazetteer.");
       const parsed = Papa.parse(await response.text(), { header: true, skipEmptyLines: true });
       const selected = ["P36/9A", "P36/9B"].map(reference => {
-        const row = parsed.data.find(item => item.BD === reference && item.DD === "A1M");
-        if (!row) return { reference, found: false };
-        const lat = Number(row.Latitude);
-        const lon = Number(row.Longitude);
+        // Marker references repeat on different roads and sections. Select the
+        // closest matching A1M record to the candidate, not the first CSV row.
         const target = { lat: 51.8023659, lon: -0.2281354 };
         const rad = value => value * Math.PI / 180;
-        const dLat = rad(lat - target.lat);
-        const dLon = rad(lon - target.lon);
-        const a = Math.sin(dLat / 2) ** 2 +
-          Math.cos(rad(target.lat)) * Math.cos(rad(lat)) * Math.sin(dLon / 2) ** 2;
-        const metres = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return { reference, found: true, lat, lon, distanceMetres: Math.round(metres), road: row.DD };
+        const candidates = parsed.data
+          .filter(item => item.BD === reference && item.DD === "A1M")
+          .map(row => {
+            const lat = Number(row.Latitude);
+            const lon = Number(row.Longitude);
+            const dLat = rad(lat - target.lat);
+            const dLon = rad(lon - target.lon);
+            const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(rad(target.lat)) * Math.cos(rad(lat)) * Math.sin(dLon / 2) ** 2;
+            const metres = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return { lat, lon, distanceMetres: Math.round(metres), road: row.DD, tn: row.TN };
+          })
+          .filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lon))
+          .sort((a, b) => a.distanceMetres - b.distanceMetres);
+        if (!candidates.length) return { reference, found: false, candidateCount: 0 };
+        return { reference, found: true, candidateCount: candidates.length, ...candidates[0] };
       });
       return { errors: parsed.errors.length, anchors: selected };
     });
