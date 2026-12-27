@@ -8,7 +8,20 @@ const root = path.resolve(__dirname, "..");
 const reportPath = path.join(__dirname, "a-road-reconnaissance-report.json");
 const port = 8767;
 
+// Southern A1(M) section and the Alconbury-to-Peterborough section.
+// Names are descriptive references for the report, not acceptance assertions.
 const candidates = [
+  ["A1M", "J1", "Bignells Corner"],
+  ["A1M", "J2", "Roestock"],
+  ["A1M", "J3", "Roehyde"],
+  ["A1M", "J4", "Oldings Corner"],
+  ["A1M", "J5", "Lemsford"],
+  ["A1M", "J6", "The Clock"],
+  ["A1M", "J7", "Langley Sidings"],
+  ["A1M", "J8", "Corey's Mill"],
+  ["A1M", "J9", "Letchworth Gate"],
+  ["A1M", "J10", "Stotfold"],
+  ["A1M", "J14", "Alconbury"],
   ["A1M", "J15", "Sawtry"], ["A1M", "J16", "Norman Cross"],
   ["A1M", "J17", "Fletton Parkway"], ["A1M", "J34", "Blyth Interchange"],
   ["A1M", "J35", "Wadworth Interchange"], ["A1M", "J36", "Warmsworth Interchange"],
@@ -90,7 +103,7 @@ function assert(condition, message) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "A1(M) reconnaissance for all 32 numbered junctions from J15 to J65; app queries use the full J-prefixed junction reference. Candidate names checked against the published A1(M) junction list.",
+      purpose: "A1(M) reconnaissance covering the southern J1-J10 section, Alconbury J14, and all previously explored numbered junctions. Candidate names are descriptive only; proximity matches remain review candidates, not accepted identities.",
       dataLoad: { csv, geo },
       candidateCount: records.length,
       counts: {
