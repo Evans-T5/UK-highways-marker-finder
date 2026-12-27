@@ -113,6 +113,8 @@ const port = 8765;
       { label: "M62 J18", points: 1, names: ["Simister Interchange"], markerPosts: ["P56/8B"] },
       // Umberslade is the M42 J3A / M40 connection; retain all three independently supported numbered points.
       { label: "M42 J3A", points: 3, names: ["Umberslade"], markerPosts: ["P18/2A", "P18/6A", "P19/8B"] },
+      // Croft is shared by M6 J21A and M62 J10; preserve all four independently anchored M6 numbered points.
+      { label: "M6 J21A", points: 4, names: ["Croft Interchange"], markerPosts: ["P307/0A", "P307/5B", "P307/0B", "P305/9A"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
