@@ -1,0 +1,114 @@
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+const http = require("http");
+const path = require("path");
+
+const root = path.resolve(__dirname, "..");
+const port = 8768;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+(async () => {
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], {
+    cwd: root, stdio: "ignore"
+  });
+  let browser;
+  try {
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const check = () => {
+        if (server.exitCode !== null) return reject(new Error("Local web server exited."));
+        const req = http.get(`http://127.0.0.1:${port}/test/`, res => { res.resume(); resolve(); });
+        req.on("error", () => {
+          if (Date.now() - started > 15000) reject(new Error("Local web server did not start."));
+          else setTimeout(check, 250);
+        });
+      };
+      check();
+    });
+
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(120000);
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+
+    await page.goto(`http://127.0.0.1:${port}/test/`, { waitUntil: "load" });
+    await page.waitForFunction(() =>
+      document.querySelector("#status")?.textContent.includes("All marker-post, junction and slip-road data is ready.")
+    );
+
+    const csv = await page.locator("#csvMessage").textContent();
+    const geo = await page.locator("#geoMessage").textContent();
+    assert(csv.includes("89,520 marker posts"), "Expected all 89,520 marker posts: " + csv);
+    assert(geo.includes("30 of 30 files"), "Expected all 30 map files: " + geo);
+
+    const markerCases = [
+      ["A1M", "P118/9A", "A1(M) Leeming segment"],
+      ["A1M", "P0/8B", "A1(M) Barton segment"],
+      ["A1", "P124/3A", "A1-coded A1(M) Catterick segment"],
+      ["A1", "P125/2A", "A1-coded A1(M) Catterick segment"],
+      ["A1", "P131/5B", "A1-coded A1(M) Scotch Corner segment"],
+      ["A1", "P132/4B", "A1-coded A1(M) Scotch Corner segment"],
+      ["A14", "P35/5B", "A14"],
+      ["A38", "P433/7A", "A38"],
+      ["A46", "P1/0B", "A46"],
+      ["A50", "P71/3B", "A50"]
+    ];
+
+    const markerResults = [];
+    for (const [road, reference, section] of markerCases) {
+      await page.locator("#markerSearch").fill(reference);
+      await page.locator("#roadSearch").fill(road);
+      await page.locator("#searchButton").click();
+      await page.locator("#results .result").first().waitFor();
+      const resultCount = await page.locator("#results .result").count();
+      const resultText = await page.locator("#results").innerText();
+      assert(resultCount === 1, road + " " + reference + " should return exactly one result; found " + resultCount);
+      assert(resultText.includes(reference), road + " search did not return " + reference);
+      markerResults.push({ road, reference, section, resultCount, outcome: "PASS" });
+    }
+
+    // The marker gazetteer identifies the Catterick and Scotch Corner A1(M)
+    // section as route DD=A1, not DD=A1M. Check the corresponding junction
+    // searches against that actual route code and their independent MP anchors.
+    const junctionCases = [
+      ["A1 J52", ["P124/3A", "P125/2A"]],
+      ["A1 J53", ["P131/5B", "P132/4B"]]
+    ];
+    const junctionResults = [];
+    for (const [query, anchors] of junctionCases) {
+      await page.locator("#markerSearch").fill(query);
+      await page.locator("#roadSearch").fill("");
+      await page.locator("#searchButton").click();
+      await page.waitForFunction(() =>
+        !document.querySelector("#results")?.textContent.includes("Searching...")
+      );
+      const resultText = await page.locator("#results").innerText();
+      for (const anchor of anchors) {
+        assert(resultText.includes(anchor), query + " omitted expected A1 marker-post anchor " + anchor + ": " + resultText);
+      }
+      junctionResults.push({ query, anchors, outcome: "PASS", result: resultText });
+    }
+
+    // Keep route identity strict: the A1-coded posts must not be returned
+    // when a user searches the same reference on A1M.
+    await page.locator("#markerSearch").fill("P124/3A");
+    await page.locator("#roadSearch").fill("A1M");
+    await page.locator("#searchButton").click();
+    const wrongRouteText = await page.locator("#results").innerText();
+    assert(wrongRouteText.includes("No matching marker posts found."), "A1-coded P124/3A was incorrectly returned for A1M.");
+
+    assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
+    console.log("A-ROAD ACCEPTANCE PASSED: " + markerResults.length + " exact marker searches across A1(M), A1, A14, A38, A46 and A50; A1 J52/J53 junction anchors; wrong-route rejection.");
+    console.log(JSON.stringify({ markerResults, junctionResults, wrongRouteRejection: "PASS" }, null, 2));
+  } finally {
+    if (browser) await browser.close();
+    server.kill("SIGTERM");
+  }
+})().catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});
