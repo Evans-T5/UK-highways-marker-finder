@@ -22,20 +22,20 @@ const candidates = [
   ["A12", "J19", "Boreham"],
   ["A12", "J20A", "Hatfield Peverel South"],
   ["A12", "J20B", "Hatfield Peverel North"],
-  ["A12", "J21", "Lynfield Motors"],
+  ["A12", "J21", "Witham South"],
   ["A12", "J22", "Coleman's"],
   ["A12", "J23", "Kelvedon South"],
   ["A12", "J24", "Kelvedon North"],
   ["A12", "J25", "Marks Tey"],
-  ["A12", "J26", "Colchester West"],
-  ["A12", "J27", "Colchester Central"],
+  ["A12", "J26", "Eight Ash Green"],
+  ["A12", "J27", "Spring Lane"],
   ["A12", "J28", "Colchester North"],
   ["A12", "J29", "Ardleigh Crown"],
-  ["A12", "J30", "Park Lane Birchwood"],
-  ["A12", "J31", "East Bergholt"],
+  ["A12", "J30", "Stratford St Mary"],
+  ["A12", "J31", "Four Sisters"],
   ["A12", "J32A", "Capel St Mary South"],
   ["A12", "J32B", "Bentley Longwood"],
-  ["A12", "J33", "Copdock Mill (A14 J55)"]
+  ["A12", "J33", "Copdock Interchange (A14 J55)"]
 ];
 
 function assert(condition, message) {
