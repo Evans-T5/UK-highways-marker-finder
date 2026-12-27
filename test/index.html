@@ -799,6 +799,16 @@
         "node/249449596": "M73"
       };
 
+      // The gazetteer records these four A1(M) J52/J53 mainline marker-post
+      // anchors under DD=A1. Apply that data-code exception only to the exact
+      // OSM junction points; ordinary A1M marker-post searches remain strict.
+      const junctionMarkerPostRoadOverrides = {
+        "node/2187735350": "A1",
+        "node/2187735382": "A1",
+        "node/1572413": "A1",
+        "node/21452594": "A1"
+      };
+
       // STAGE 1: find map points carrying the requested number AND, where
       // route attribution is known, belonging to the requested motorway.
       const numberedCandidates = junctions.filter(function (j) {
@@ -837,8 +847,11 @@
         let nearestSlipPost = null;
         let nearestSlipPostDistance = Infinity;
 
+        const markerPostRoad = normalise(
+          junctionMarkerPostRoadOverrides[(junction.tags || {})["@id"]] || road
+        );
         markerPosts.forEach(function (post) {
-          if (normalise(post.road) !== road) return;
+          if (normalise(post.road) !== markerPostRoad) return;
           const carriageway = getMarkerPostCarriageway(post);
           const distance = distanceMetres(
             junction.lat, junction.lon, post.lat, post.lon

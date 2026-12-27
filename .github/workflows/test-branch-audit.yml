@@ -44,6 +44,9 @@ jobs:
       - name: Run A-road marker-post acceptance checks
         run: node test/run-a-road-acceptance.cjs
 
+      - name: Run A1(M) J52/J53 route evidence acceptance checks
+        run: node test/run-a1m-route-alias.cjs
+
       - name: Save audit reports
         if: always()
         uses: actions/upload-artifact@v4
