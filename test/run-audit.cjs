@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M8 J1|M27 J3|M40 J9)$/.test(r.label)
+        /^(M1 J19|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
       )
     }, null, 2));
 
@@ -83,7 +83,7 @@ const port = 8765;
     }
     const requiredMatches = [
       "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
-      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26"
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
       const result = report.results.find(item => item.label === label);
@@ -105,6 +105,7 @@ const port = 8765;
       { label: "M25 J5", points: 3, names: ["Chevening"] },
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M8 J1", points: 1, names: ["Hermiston Gait"] },
+      { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
