@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M27 J3|M40 J9)$/.test(r.label)
+        /^(M1 J19|M8 J1|M27 J3|M40 J9)$/.test(r.label)
       )
     }, null, 2));
 
@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 67) {
-      throw new Error("Expected 67 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 66) {
+      throw new Error("Expected 66 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -83,7 +83,7 @@ const port = 8765;
     }
     const requiredMatches = [
       "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
-      "M9 J1A", "M27 J3", "M40 J9", "M6 J26"
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26"
     ];
     for (const label of requiredMatches) {
       const result = report.results.find(item => item.label === label);
@@ -92,14 +92,6 @@ const port = 8765;
           " (" + (result?.outcome || "missing") + ").");
       }
     }
-    const m8Negative = report.results.find(item =>
-      item.label === "M8 J1 — Cross-route negative check"
-    );
-    if (!m8Negative || m8Negative.outcome !== "PASS" ||
-        !m8Negative.details.startsWith("EXPECTED NO MATCH:")) {
-      throw new Error("M8 J1 was not safely rejected as a cross-route false match.");
-    }
-
     // A MATCH alone only proves that at least one point passed the proximity
     // rules. These identity checks also guard the expected local point count
     // and known interchange name for a small set of independently reviewed
@@ -112,6 +104,7 @@ const port = 8765;
       { label: "M25 J4", points: 2, names: ["Hewitts"] },
       { label: "M25 J5", points: 3, names: ["Chevening"] },
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
+      { label: "M8 J1", points: 1, names: ["Hermiston Gait"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
