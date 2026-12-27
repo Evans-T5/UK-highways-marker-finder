@@ -15,13 +15,7 @@
         "source": "National Highways junction identification and published geographic references",
         "source_note": "Approximate Catthorpe Interchange reference coordinate; validate against M1 marker-post evidence before accepting."
       },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -1.174984,
-          52.399835
-        ]
-      }
+      "geometry": { "type": "Point", "coordinates": [-1.174984, 52.399835] }
     },
     {
       "type": "Feature",
@@ -34,13 +28,7 @@
         "source": "Published M27 junction reference",
         "source_note": "Approximate M27 J3 reference coordinate; validate against M27 marker-post evidence before accepting."
       },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -1.4764,
-          50.9458
-        ]
-      }
+      "geometry": { "type": "Point", "coordinates": [-1.4764, 50.9458] }
     },
     {
       "type": "Feature",
@@ -53,13 +41,7 @@
         "source": "Roads.org.uk and published M40 junction reference",
         "source_note": "Approximate M40 J9 reference coordinate; validate against M40 marker-post evidence before accepting."
       },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -1.1985,
-          51.8688
-        ]
-      }
+      "geometry": { "type": "Point", "coordinates": [-1.1985, 51.8688] }
     },
     {
       "type": "Feature",
@@ -73,13 +55,21 @@
         "source": "South east sliproads export (1).geojson: OSM way/147369385 and way/1346912438; A1(M) marker-post gazetteer",
         "source_note": "Approximate point at the northern/mainline end of the one-way A1(M) motorway_link tagged junction:ref=5 and destination:ref=A1(M). Mainline A1M posts P36/9A and P36/9B are approximately 22m and 30m away. J5 is a restricted northbound-entry-only junction, not a full interchange. This test-only candidate remains subject to normal independent A/B marker-post confirmation."
       },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -0.2281354,
-          51.8023659
-        ]
-      }
+      "geometry": { "type": "Point", "coordinates": [-0.2281354, 51.8023659] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "motorway_junction",
+        "ref": "1",
+        "junction:ref": "1",
+        "motorway": "A14",
+        "name": "Naseby Interchange",
+        "test_only": true,
+        "source": "Roads.org.uk A14 J1 entry and Geograph photo 7835468 (A5199 bridge over A14 and eastbound off-slip); A14 marker-post gazetteer",
+        "source_note": "Approximate interchange reference coordinate at the A5199 bridge over the A14 and eastbound off-slip, using the published Geograph object location 52.396502, -1.031899. A14 mainline anchors P10/2A and P10/2B are within 50m. The route/junction identity and 10.2km markerpost are independently listed by Roads.org.uk. Test-only reference point, not a surveyed OSM junction-node coordinate."
+      },
+      "geometry": { "type": "Point", "coordinates": [-1.031899, 52.396502] }
     }
   ]
 }
