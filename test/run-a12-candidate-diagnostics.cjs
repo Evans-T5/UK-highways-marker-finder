@@ -66,12 +66,13 @@ function assert(condition, message) {
       return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
     }
 
+    const diagnosticRadiusMetres = 15000;
     const results = refs.map(ref => {
       const normal = value => String(value || "").trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
-      const matches = loaded.points.filter(j => [
+      const numberedPoints = loaded.points.filter(j => [
         j.ref, j.tags?.ref, j.tags?.["junction:ref"], j.junctionTag
       ].some(value => normal(value) === normal(ref)));
-      const candidates = matches.map(point => {
+      const allCandidates = numberedPoints.map(point => {
         const nearest = loaded.posts.map(post => ({
           ...post, distance: Math.round(distance(point, post))
         })).sort((a, b) => a.distance - b.distance).slice(0, 5);
@@ -81,24 +82,40 @@ function assert(condition, message) {
             osmId: point.tags?.["@id"] || point.tags?.id || null },
           nearestA12ABPosts: nearest,
           nearestDistanceMetres: nearest[0]?.distance ?? null,
-          within300m: nearest.some(p => p.distance <= 300)
+          within300m: (nearest[0]?.distance ?? Infinity) <= 300
         };
       });
-      return { road: "A12", junction: "J" + ref, pointCount: matches.length, candidates };
+      // OSM junction refs are not globally unique. Keep only geographically
+      // plausible candidates near the A12 A/B marker-post corridor; this is
+      // a broad diagnostic window, not an acceptance threshold.
+      const candidates = allCandidates
+        .filter(candidate => candidate.nearestDistanceMetres !== null &&
+          candidate.nearestDistanceMetres <= diagnosticRadiusMetres)
+        .sort((a, b) => a.nearestDistanceMetres - b.nearestDistanceMetres);
+      return {
+        road: "A12", junction: "J" + ref,
+        globallyNumberedPointCount: numberedPoints.length,
+        pointCount: candidates.length,
+        diagnosticRadiusMetres,
+        candidates
+      };
     });
 
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "Independent diagnostic of A12 J13, J31, J32A, J32B and J33. This reports raw candidate coordinates and nearest A/B marker-post distances only; it does not change or override acceptance thresholds.",
+      purpose: "Independent diagnostic of A12 J13, J31, J32A, J32B and J33. OSM junction refs are not globally unique, so results include only numbered points within a broad 15km diagnostic radius of an A12 A/B marker post. This radius is for investigation only and does not change or override the app's 300m marker-post or 100m mainline acceptance thresholds.",
       dataLoad: { csv: loaded.csv, geo: loaded.geo },
       a12ABMarkerPostCount: loaded.posts.length,
+      diagnosticRadiusMetres: 15000,
       results,
       pageErrors
     };
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
     for (const result of results) {
-      console.log(result.junction + ": " + result.pointCount + " points");
+      console.log(result.junction + ": " + result.pointCount +
+        " local candidates (" + result.globallyNumberedPointCount +
+        " globally numbered points checked)");
       for (const candidate of result.candidates) {
         console.log("  " + candidate.point.name + " " +
           candidate.point.lat + "," + candidate.point.lon +
