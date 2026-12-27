@@ -1,203 +1,146 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UK Highways Marker Finder — Automated Audit</title>
-<style>
-body{font-family:Arial,sans-serif;margin:18px;background:#f4f6f8;color:#20252b}
-main{max-width:1000px;margin:auto}.panel{background:#fff;border:1px solid #d8dee5;border-radius:9px;padding:16px;margin:12px 0}
-h1{font-size:24px}button{background:#1769aa;color:white;border:0;border-radius:6px;padding:12px 18px;font-size:16px;cursor:pointer}
-button:disabled{opacity:.55;cursor:wait}.muted{color:#59636e}.status{font-weight:bold;margin:12px 0}
-table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e1e5e9;vertical-align:top}th{background:#edf1f5}
-.pass{color:#137333;font-weight:bold}.fail{color:#b3261e;font-weight:bold}.warn{color:#9a6700;font-weight:bold}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;border-radius:5px}
-#engine{position:fixed;left:-12000px;top:0;width:1200px;height:900px;border:0}
-</style>
-</head>
-<body>
-<main>
-<h1>UK Highways Marker Finder — Automated Audit</h1>
-<p>This separate test page automatically runs searches against the existing test finder when opened. It does not edit the finder or its datasets. You can also rerun the audit with the button.</p>
-<div class="panel">
-<h2>Test plan</h2>
-<p>Core checks: M25 J1A/J1B and J2–J30, M1 J29A, and M6 J6 (Spaghetti Junction). Marker regression checks: M1 210/5 must return exactly P210/5A and P210/5B.</p>
-<p>Additional coverage probes: M1, M3, M4, M5, M6, M8, M9, M11, M23, M27, M40, M42, M60 and M62.</p>
-<p class="muted">These probes show whether the current data and matching rules return a result. A MATCH is not independent proof that the numbered point is the correct real-world junction. Green links are proximity matches and are not confirmed physical connections.</p>
-<button id="run">Run automated tests</button>
-<button id="download" disabled>Download test report</button>
-<p class="muted">After the audit finishes, download the report and attach that file to your ChatGPT conversation. It includes every test result and the full diagnostics.</p>
-<div id="status" class="status">Ready. Press the button to load the test finder and begin.</div>
-<div id="loadInfo" class="muted"></div>
-</div>
-<div class="panel">
-<h2>Results</h2>
-<div id="summary">No tests have run yet.</div>
-<table>
-<thead><tr><th>Search</th><th>Outcome</th><th>Points confirmed</th><th>Nearby links</th><th>Details</th></tr></thead>
-<tbody id="rows"><tr><td colspan="5">Waiting for test run.</td></tr></tbody>
-</table>
-</div>
-<div class="panel">
-<h2>Full diagnostic output</h2>
-<pre id="diagnostics">The test results and any loading errors will appear here.</pre>
-</div>
-</main>
-<iframe id="engine" title="Existing finder test engine" src="./index.html"></iframe>
-<script>
-(function(){
-  const tests = [
-    {road:"M25",junction:"J1A"},{road:"M25",junction:"J1B"},
-    ...Array.from({length:29},(_,i)=>({road:"M25",junction:"J"+(i+2)})),
-    {road:"M1",junction:"J29A"},
-    {road:"M6",junction:"J6",label:"Spaghetti Junction"},
-    {type:"marker",road:"M1",reference:"210/5",expected:["P210/5A","P210/5B"],label:"M1 base reference 210/5"},
-    {type:"marker",road:"M1",reference:"P210/5A",expected:["P210/5A"],label:"M1 exact reference P210/5A"},
-    {type:"marker",road:"M1",reference:"210/50",expected:[],label:"M1 negative prefix check 210/50"},
-    // Wider coverage probes across the UK motorway network.
-    ...[
-      ["M1","J6A"],["M1","J10"],["M1","J19"],["M1","J23A"],["M1","J28"],
-      ["M3","J3"],["M4","J19"],["M4","J20"],
-      ["M5","J4A"],["M5","J15"],
-      ["M6","J10"],["M6","J15"],["M6","J19"],["M6","J21A"],
-      ["M6","J26"],["M6","J33"],["M6","J40"],
-      ["M8","J1"],["M9","J1A"],["M11","J6"],["M23","J8"],["M27","J3"],
-      ["M40","J9"],["M42","J3A"],["M42","J7"],["M6","J26"],
-      ["M60","J12"],["M60","J18"],["M62","J18"],["M62","J28"]
-    ].map(([road,junction])=>({road,junction,probe:true}))
-  ];
-  const frame=document.getElementById("engine");
-  const runButton=document.getElementById("run");
-  const status=document.getElementById("status");
-  const loadInfo=document.getElementById("loadInfo");
-  const rows=document.getElementById("rows");
-  const summary=document.getElementById("summary");
-  const diagnostics=document.getElementById("diagnostics");
-  const downloadButton=document.getElementById("download");
-  let lastReport=null;
-  let lastRecords=[];
-  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  function textOf(doc,id){return doc.getElementById(id)?.textContent?.trim()||"";}
-  async function waitForReady(){
-    const started=Date.now();
-    while(Date.now()-started<600000){
-      let doc;
-      try{doc=frame.contentDocument;}catch(e){throw new Error("Could not read the test finder frame: "+e.message);}
-      if(doc){
-        const csv=textOf(doc,"csvMessage");
-        const geo=textOf(doc,"geoMessage");
-        const pageStatus=textOf(doc,"status");
-        loadInfo.textContent="Marker data: "+csv+" | Map data: "+geo;
-        const csvReady=/marker posts loaded automatically/i.test(csv);
-        const geoReady=/loaded from\s+\d+ of\s+\d+ files/i.test(geo);
-        if(csvReady&&geoReady){
-          if(/could not be loaded/i.test(geo))throw new Error("One or more map data files failed: "+geo);
-          if(/Some data could not be loaded/i.test(pageStatus))throw new Error(pageStatus);
-          return {csv,geo,pageStatus};
-        }
-        if(/Could not load marker-post database/i.test(csv))throw new Error(csv);
-      }
-      await wait(1000);
-    }
-    throw new Error("Timed out waiting for the marker-post and map datasets to finish loading.");
-  }
-  function parseResult(result,nearby){
-    const pointMatch=result.match(/—\s*(\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
-    const linkMatch=nearby.match(/(\d+)\s+nearby link section\(s\) highlighted/i);
-    const noPoint=/No junction point numbered/i.test(result);
-    const rejected=/numbered points were found, but none was close enough|points found, but no A\/B mainline post within/i.test(result);
-    const points=pointMatch?Number(pointMatch[1]):0;
-    const links=linkMatch?Number(linkMatch[1]):0;
-    let outcome="CHECK";
-    if(points>0)outcome="MATCH";
-    else if(noPoint)outcome="NO NUMBERED POINT";
-    else if(rejected)outcome="NOT CONFIRMED";
-    return {outcome,points,links,details:result};
-  }
-  async function run(){
-    runButton.disabled=true;downloadButton.disabled=true;lastReport=null;lastRecords=[];rows.innerHTML="";diagnostics.textContent="";
-    summary.textContent="Loading data and preparing "+tests.length+" searches…";
-    try{
-      status.textContent="Waiting for the existing test finder to finish loading all databases…";
-      const loaded=await waitForReady();
-      diagnostics.textContent="DATA LOAD\n"+loaded.csv+"\n"+loaded.geo+"\n\n";
-      const doc=frame.contentDocument;
-      const search=doc.getElementById("markerSearch");
-      const road=doc.getElementById("roadSearch");
-      const button=doc.getElementById("searchButton");
-      const results=doc.getElementById("results");
-      const nearby=doc.getElementById("nearby");
-      const records=[];
-      for(let i=0;i<tests.length;i++){
-        const test=tests[i];
-        const label=test.type==="marker"?test.road+" "+test.reference+" — "+test.label:test.road+" "+test.junction+(test.label?" — "+test.label:"");
-        status.textContent="Running "+(i+1)+" of "+tests.length+": "+label;
-        let parsed;
-        if(test.type==="marker"){
-          search.value=test.reference;road.value=test.road;
-          button.click();
-          await wait(80);
-          const actual=Array.from(results.querySelectorAll(".result strong"))
-            .map(el=>el.textContent.trim()).sort();
-          const expected=test.expected.slice().sort();
-          const passed=JSON.stringify(actual)===JSON.stringify(expected);
-          parsed={
-            outcome:passed?"PASS":"FAIL",
-            points:actual.length,
-            links:0,
-            details:"Expected exactly ["+expected.join(", ")+"]; found ["+actual.join(", ")+"]"
-          };
-        }else{
-          search.value=test.road+" "+test.junction;road.value="";
-          button.click();
-          await wait(80);
-          const result=results.textContent||"";
-          const near=nearby.textContent||"";
-          parsed=parseResult(result,near);
-        }
-        const record={label,...parsed};
-        records.push(record);
-        const tr=document.createElement("tr");
-        const outcomeClass=(parsed.outcome==="MATCH"||parsed.outcome==="PASS")?"pass":parsed.outcome==="CHECK"?"warn":"fail";
-        [label,parsed.outcome,String(parsed.points),String(parsed.links),parsed.details.replace(/\s+/g," ").slice(0,240)].forEach((value,index)=>{
-          const td=document.createElement("td");td.textContent=value;
-          if(index===1)td.className=outcomeClass;
-          tr.appendChild(td);
-        });
-        rows.appendChild(tr);
-        diagnostics.textContent+="\n"+label+" — "+parsed.outcome+"; points="+parsed.points+"; nearby links="+parsed.links+"\n"+parsed.details+"\n";
-        await wait(40);
-      }
-      const matched=records.filter(r=>r.outcome==="MATCH"||r.outcome==="PASS").length;
-      const failed=records.filter(r=>r.outcome==="NO NUMBERED POINT"||r.outcome==="NOT CONFIRMED"||r.outcome==="FAIL").length;
-      const checked=records.filter(r=>r.outcome==="CHECK").length;
-      lastRecords=records;
-      lastReport={createdAt:new Date().toISOString(),page:location.href,testCount:records.length,matched,failed,checked,dataLoad:{csv:loaded.csv,geo:loaded.geo,status:loaded.pageStatus},results:records,fullDiagnostics:diagnostics.textContent};
-      summary.textContent="Finished: "+matched+" matched, "+failed+" not matched/confirmed, "+checked+" need review, out of "+records.length+" searches.";
-      status.textContent="All automated searches completed. Download the report to share the results.";
-      downloadButton.disabled=false;
-    }catch(error){
-      status.textContent="Audit stopped: "+error.message;
-      diagnostics.textContent+="\nERROR\n"+error.stack;
-      summary.textContent="The audit could not complete. See the diagnostic output.";
-      lastReport={createdAt:new Date().toISOString(),page:location.href,error:error.message,results:lastRecords,fullDiagnostics:diagnostics.textContent};
-      downloadButton.disabled=false;
-    }finally{runButton.disabled=false;}
-  }
-  downloadButton.addEventListener("click",function(){
-    if(!lastReport)return;
-    const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob);
-    const link=document.createElement("a");
-    link.href=url;
-    link.download="uk-highways-audit-report-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
-    document.body.appendChild(link);link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+const fs = require("fs");
+const path = require("path");
+
+const root = path.resolve(__dirname, "..");
+const reportPath = path.join(__dirname, "automated-audit-report.json");
+const port = 8765;
+
+(async () => {
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], {
+    cwd: root,
+    stdio: "ignore"
   });
-  runButton.addEventListener("click",run);
-  // Start automatically so the audit can run without requiring a tap on mobile.
-  window.addEventListener("load",function(){setTimeout(run,300);},{once:true});
-})();
-</script>
-</body>
-</html>
+  let browser;
+  try {
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const check = () => {
+        if (server.exitCode !== null) return reject(new Error("Local web server exited."));
+        const http = require("http");
+        const req = http.get(`http://127.0.0.1:${port}/test/audit.html`, res => {
+          res.resume();
+          resolve();
+        });
+        req.on("error", () => {
+          if (Date.now() - started > 15000) reject(new Error("Local web server did not start."));
+          else setTimeout(check, 250);
+        });
+      };
+      check();
+    });
+
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ acceptDownloads: true });
+    page.setDefaultTimeout(600000);
+    page.on("console", msg => {
+      if (msg.type() === "error") process.stderr.write("[browser] " + msg.text() + "\n");
+    });
+    page.on("pageerror", error => process.stderr.write("[page error] " + error.message + "\n"));
+
+    await page.goto(`http://127.0.0.1:${port}/test/audit.html`, { waitUntil: "load", timeout: 120000 });
+    await page.waitForFunction(() => {
+      const status = document.querySelector("#status")?.textContent || "";
+      return status.includes("All automated searches completed") || status.startsWith("Audit stopped:");
+    });
+
+    const status = await page.locator("#status").textContent();
+    if (!status.includes("All automated searches completed")) {
+      const diagnostics = await page.locator("#diagnostics").textContent();
+      throw new Error("Audit did not complete: " + status + "\n" + diagnostics.slice(-5000));
+    }
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.locator("#download").click();
+    const download = await downloadPromise;
+    await download.saveAs(reportPath);
+
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    console.log("AUDIT SUMMARY " + JSON.stringify({
+      testCount: report.testCount,
+      matched: report.matched,
+      failed: report.failed,
+      checked: report.checked,
+      dataLoad: report.dataLoad,
+      targetResults: report.results.filter(r =>
+        /^(M1 J19|M27 J3|M40 J9)$/.test(r.label)
+      )
+    }, null, 2));
+
+    if (!/loaded from 30 of 30 files/.test(report.dataLoad?.geo || "")) {
+      throw new Error("Expected all 30 map data files to load. Actual: " + report.dataLoad?.geo);
+    }
+    if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
+      throw new Error("Marker-post database did not report the expected 89,520 records.");
+    }
+    if (report.testCount !== 66) {
+      throw new Error("Expected 66 audit checks; actual: " + report.testCount);
+    }
+    if (report.failed !== 0 || report.checked !== 0) {
+      throw new Error("Audit has unresolved results: " + report.failed +
+        " failed and " + report.checked + " needing review.");
+    }
+    const requiredMatches = [
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
+      "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26"
+    ];
+    for (const label of requiredMatches) {
+      const result = report.results.find(item => item.label === label);
+      if (!result || result.outcome !== "MATCH") {
+        throw new Error("Required junction check did not MATCH: " + label +
+          " (" + (result?.outcome || "missing") + ").");
+      }
+    }
+    // A MATCH alone only proves that at least one point passed the proximity
+    // rules. These identity checks also guard the expected local point count
+    // and known interchange name for a small set of independently reviewed
+    // junctions, so a wrong numbered point cannot silently pass the audit.
+    const expectedJunctions = [
+      { label: "M25 J1A", points: 2, names: ["Littlebrook"], details: ["MAP REFERENCE: approximate Littlebrook interchange centre"] },
+      { label: "M25 J1B", points: 1, names: ["Princes Road"] },
+      { label: "M25 J2", points: 3, names: ["Darenth"] },
+      { label: "M25 J3", points: 3, names: ["Swanley"] },
+      { label: "M25 J4", points: 2, names: ["Hewitts"] },
+      { label: "M25 J5", points: 3, names: ["Chevening"] },
+      { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
+      { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
+      { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
+    ];
+    for (const expected of expectedJunctions) {
+      const result = report.results.find(item => item.label === expected.label);
+      if (!result || result.outcome !== "MATCH" || result.points !== expected.points) {
+        throw new Error("Junction identity check failed for " + expected.label +
+          ": expected " + expected.points + " point(s), found " +
+          (result?.points ?? "no result") + ".");
+      }
+      const diagnostic = result.details || "";
+      for (const name of expected.names) {
+        if (!diagnostic.toLowerCase().includes(name.toLowerCase())) {
+          throw new Error("Junction identity check failed for " + expected.label +
+            ": expected name not found: " + name + ".");
+        }
+      }
+      for (const phrase of expected.details || []) {
+        if (!diagnostic.includes(phrase)) {
+          throw new Error("Junction detail check failed for " + expected.label +
+            ": expected diagnostic text not found: " + phrase + ".");
+        }
+      }
+    }
+
+    const markerChecks = report.results.filter(item =>
+      item.label.startsWith("M1 210/5") || item.label.startsWith("M1 P210/5A") ||
+      item.label.startsWith("M1 210/50")
+    );
+    if (markerChecks.length !== 3 || markerChecks.some(item => item.outcome !== "PASS")) {
+      throw new Error("One or more marker-post regression checks failed.");
+    }
+  } finally {
+    if (browser) await browser.close();
+    server.kill("SIGTERM");
+  }
+})().catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});
