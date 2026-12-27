@@ -828,6 +828,13 @@
           junctionRouteOverrides[tags["@id"]] || ""
         );
         if (assignedRoad && assignedRoad !== road) return false;
+
+        // These four junction nodes have A1-coded gazetteer anchors because
+        // the A1(M) is recorded as DD=A1 in this section. They are valid only
+        // for A1/A1M junction searches, never for a nearby route such as A14.
+        const markerPostRoadOverride = junctionMarkerPostRoadOverrides[tags["@id"]];
+        if (markerPostRoadOverride && road !== "A1" && road !== "A1M") return false;
+
         const referenceFields = [
           j.ref, j.junctionTag, tags["junction:ref"], tags.ref
         ];
