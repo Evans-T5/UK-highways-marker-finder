@@ -92,6 +92,43 @@ const port = 8765;
           " (" + (result?.outcome || "missing") + ").");
       }
     }
+    // A MATCH alone only proves that at least one point passed the proximity
+    // rules. These identity checks also guard the expected local point count
+    // and known interchange name for a small set of independently reviewed
+    // junctions, so a wrong numbered point cannot silently pass the audit.
+    const expectedJunctions = [
+      { label: "M25 J1A", points: 2, names: ["Littlebrook"], details: ["MAP REFERENCE: approximate Littlebrook interchange centre"] },
+      { label: "M25 J1B", points: 1, names: ["Princes Road"] },
+      { label: "M25 J2", points: 3, names: ["Darenth"] },
+      { label: "M25 J3", points: 3, names: ["Swanley"] },
+      { label: "M25 J4", points: 2, names: ["Hewitts"] },
+      { label: "M25 J5", points: 4, names: ["Chevening"] },
+      { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
+      { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
+      { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
+    ];
+    for (const expected of expectedJunctions) {
+      const result = report.results.find(item => item.label === expected.label);
+      if (!result || result.outcome !== "MATCH" || result.points !== expected.points) {
+        throw new Error("Junction identity check failed for " + expected.label +
+          ": expected " + expected.points + " point(s), found " +
+          (result?.points ?? "no result") + ".");
+      }
+      const diagnostic = result.details || "";
+      for (const name of expected.names) {
+        if (!diagnostic.toLowerCase().includes(name.toLowerCase())) {
+          throw new Error("Junction identity check failed for " + expected.label +
+            ": expected name not found: " + name + ".");
+        }
+      }
+      for (const phrase of expected.details || []) {
+        if (!diagnostic.includes(phrase)) {
+          throw new Error("Junction detail check failed for " + expected.label +
+            ": expected diagnostic text not found: " + phrase + ".");
+        }
+      }
+    }
+
     const markerChecks = report.results.filter(item =>
       item.label.startsWith("M1 210/5") || item.label.startsWith("M1 P210/5A") ||
       item.label.startsWith("M1 210/50")
