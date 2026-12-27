@@ -35,6 +35,9 @@ jobs:
       - name: Run the full browser audit
         run: node test/run-audit.cjs
 
+      - name: Run app acceptance checks
+        run: node test/run-app-acceptance.cjs
+
       - name: Save audit report
         if: always()
         uses: actions/upload-artifact@v4
