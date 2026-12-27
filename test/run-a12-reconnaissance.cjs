@@ -87,7 +87,7 @@ function assert(condition, message) {
       );
       const result = await page.locator("#results").innerText();
       const nearby = await page.locator("#nearby").innerText();
-      const match = result.match(/—\s*(\\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
+      const match = result.match(/—\s*(\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
       const points = match ? Number(match[1]) : 0;
       const outcome = points > 0 ? "PROXIMITY MATCH — REVIEW REQUIRED" :
         /No junction point numbered/i.test(result) ? "NO NUMBERED POINT IN EXPORT" :
