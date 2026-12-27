@@ -1,7 +1,7 @@
 {
   "type": "FeatureCollection",
   "name": "Verified test junction candidates",
-  "description": "Test-only approximate candidate points for auditing missing motorway junction records. Coordinates are manually sourced reference locations, not authoritative OSM junction-node coordinates. Existing marker-post and mapped-mainline matching rules remain responsible for confirming road association.",
+  "description": "Test-only approximate candidate points for auditing missing motorway junction records. Coordinates are manually or geometrically sourced reference locations, not authoritative surveyed OSM junction-node coordinates. Existing marker-post and mapped-mainline matching rules remain responsible for confirming road association.",
   "features": [
     {
       "type": "Feature",
@@ -58,6 +58,26 @@
         "coordinates": [
           -1.1985,
           51.8688
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "highway": "motorway_junction",
+        "ref": "5",
+        "junction:ref": "5",
+        "motorway": "A1M",
+        "name": "Lemsford Interchange",
+        "test_only": true,
+        "source": "South east sliproads export (1).geojson: OSM way/147369385 and way/1346912438; A1(M) marker-post gazetteer",
+        "source_note": "Approximate point at the northern/mainline end of the one-way A1(M) motorway_link tagged junction:ref=5 and destination:ref=A1(M). Mainline A1M posts P36/9A and P36/9B are approximately 22m and 30m away. J5 is a restricted northbound-entry-only junction, not a full interchange. This test-only candidate remains subject to normal independent A/B marker-post confirmation."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.2281354,
+          51.8023659
         ]
       }
     }
