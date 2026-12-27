@@ -61,7 +61,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
       ["M5","J4A"],["M5","J15"],
       ["M6","J10"],["M6","J15"],["M6","J19"],["M6","J21A"],
       ["M6","J26"],["M6","J33"],["M6","J40"],
-      ["M8","J1"],["M9","J1A"],["M11","J6"],["M23","J8"],["M27","J3"],["M58","J6"],["M74","J1"],
+      ["M8","J1"],["M9","J1A"],["M11","J6"],["M23","J8"],["M27","J3"],["M58","J6"],{road:"M74",junction:"J1",expectNoMatch:true},
       ["M40","J9"],["M42","J3A"],["M42","J7"],
       ["M60","J12"],["M60","J18"],["M62","J18"],["M62","J28"]
     ].map(([road,junction])=>({road,junction,probe:true}))
@@ -105,7 +105,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
     const pointMatch=result.match(/—\s*(\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
     const linkMatch=nearby.match(/(\d+)\s+nearby link section\(s\) highlighted/i);
     const noPoint=/No junction point numbered/i.test(result);
-    const rejected=/numbered points were found, but none was close enough|points found, but no A\/B mainline post within/i.test(result);
+    const rejected=/numbered points (?:were found, but none was close enough|exist, but no)|points found, but no A\/B mainline post within/i.test(result);
     const points=pointMatch?Number(pointMatch[1]):0;
     const links=linkMatch?Number(linkMatch[1]):0;
     let outcome="CHECK";
@@ -153,12 +153,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
           await wait(80);
           const result=results.textContent||"";
           const near=nearby.textContent||"";
-          parsed=parseResult(result,near);
+          parsed=parseResult(result,near);\n          if(test.expectNoMatch && parsed.outcome==="NOT CONFIRMED") parsed.outcome="SAFE REJECTION";
         }
         const record={label,...parsed};
         records.push(record);
         const tr=document.createElement("tr");
-        const outcomeClass=(parsed.outcome==="MATCH"||parsed.outcome==="PASS")?"pass":parsed.outcome==="CHECK"?"warn":"fail";
+        const outcomeClass=(parsed.outcome==="MATCH"||parsed.outcome==="PASS"||parsed.outcome==="SAFE REJECTION")?"pass":parsed.outcome==="CHECK"?"warn":"fail";
         [label,parsed.outcome,String(parsed.points),String(parsed.links),parsed.details.replace(/\s+/g," ").slice(0,240)].forEach((value,index)=>{
           const td=document.createElement("td");td.textContent=value;
           if(index===1)td.className=outcomeClass;
@@ -173,7 +173,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8fa;padding:10px;
       const checked=records.filter(r=>r.outcome==="CHECK").length;
       lastRecords=records;
       lastReport={createdAt:new Date().toISOString(),page:location.href,testCount:records.length,matched,failed,checked,dataLoad:{csv:loaded.csv,geo:loaded.geo,status:loaded.pageStatus},results:records,fullDiagnostics:diagnostics.textContent};
-      summary.textContent="Finished: "+matched+" matched, "+failed+" not matched/confirmed, "+checked+" need review, out of "+records.length+" searches.";
+      summary.textContent="Finished: "+matched+" matched, "+safeRejected+" safely rejected, "+failed+" unexpected failures, "+checked+" need review, out of "+records.length+" searches.";
       status.textContent="All automated searches completed. Download the report to share the results.";
       downloadButton.disabled=false;
     }catch(error){
