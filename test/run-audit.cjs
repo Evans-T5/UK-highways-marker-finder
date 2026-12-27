@@ -102,7 +102,7 @@ const port = 8765;
       { label: "M25 J2", points: 3, names: ["Darenth"] },
       { label: "M25 J3", points: 3, names: ["Swanley"] },
       { label: "M25 J4", points: 2, names: ["Hewitts"] },
-      { label: "M25 J5", points: 4, names: ["Chevening"] },
+      { label: "M25 J5", points: 3, names: ["Chevening"] },
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
