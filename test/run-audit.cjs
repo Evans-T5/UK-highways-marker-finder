@@ -111,6 +111,8 @@ const port = 8765;
       // Simister is shared by M60 J18 and M62 J18; keep each route tied to its own A/B marker-post evidence.
       { label: "M60 J18", points: 2, names: ["Simister Interchange"], markerPosts: ["P32/4B", "P31/1A"] },
       { label: "M62 J18", points: 1, names: ["Simister Interchange"], markerPosts: ["P56/8B"] },
+      // Umberslade is the M42 J3A / M40 connection; retain all three independently supported numbered points.
+      { label: "M42 J3A", points: 3, names: ["Umberslade"], markerPosts: ["P18/2A", "P18/6A", "P19/8B"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
