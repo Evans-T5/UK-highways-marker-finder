@@ -94,7 +94,7 @@ function assert(condition, message) {
       const points = match ? Number(match[1]) : 0;
       const outcome = points > 0 ? "PROXIMITY MATCH — REVIEW REQUIRED" :
         /No junction point numbered/i.test(result) ? "NO NUMBERED POINT IN EXPORT" :
-        /none was close enough|no A\/B mainline post within/i.test(result) ? "NOT CONFIRMED BY CURRENT EVIDENCE" :
+        (/none was close enough/i.test(result) || result.includes("no A/B mainline post within")) ? "NOT CONFIRMED BY CURRENT EVIDENCE" :
         "UNRESOLVED";
       records.push({ road, junction, expectedName, outcome, points, result, nearby });
     }
