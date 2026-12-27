@@ -22,7 +22,7 @@ const candidates = [
   ["A12", "J19", "Boreham"],
   ["A12", "J20A", "Hatfield Peverel South"],
   ["A12", "J20B", "Hatfield Peverel North"],
-  ["A12", "J21", "Witham South"],
+  ["A12", "J21", "Lynfield Motors"],
   ["A12", "J22", "Coleman's"],
   ["A12", "J23", "Kelvedon South"],
   ["A12", "J24", "Kelvedon North"],
