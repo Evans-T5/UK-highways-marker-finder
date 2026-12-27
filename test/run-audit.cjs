@@ -119,6 +119,8 @@ const port = 8765;
       { label: "M5 J4A", points: 3, names: ["Catshill"], markerPosts: ["P27/6B", "P27/3A", "P25/5A"] },
       // Tingley is M62 J28; retain both independently anchored numbered points.
       { label: "M62 J28", points: 2, names: ["Tingley Roundabout"], markerPosts: ["P111/6A", "P112/6A"] },
+      // Denham is the M25 J16 / M40 connection; preserve all four separately anchored numbered points.
+      { label: "M25 J16", points: 4, names: ["Denham"], markerPosts: ["P102/5B", "P102/6A", "P101/9A", "P103/1B"] },
       { label: "M27 J3", points: 1, names: ["Southampton (M271) Interchange"] },
       { label: "M40 J9", points: 1, names: ["Wendlebury Interchange"] }
     ];
