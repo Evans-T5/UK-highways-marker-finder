@@ -61,7 +61,7 @@ function assert(condition, message) {
       );
       const result = await page.locator("#results").innerText();
       const nearby = await page.locator("#nearby").innerText();
-      const match = result.match(/—\\s*(\\d+)\\s+numbered (?:junction )?point\\(s\\) confirmed/i);
+      const match = result.match(/—\s*(\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
       records.push({ road, junction, expectedName, points: match ? Number(match[1]) : 0, result, nearby });
     }
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
