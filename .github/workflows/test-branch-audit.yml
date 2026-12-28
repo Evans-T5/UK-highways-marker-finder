@@ -57,6 +57,8 @@ jobs:
         run: node test/run-a-road-reconnaissance.cjs
       - name: Run M6 regional export completeness audit
         run: node test/run-m6-export-completeness.cjs
+      - name: Run M6 Overpass versus regional export comparison
+        run: node test/run-m6-overpass-regional-comparison.cjs
       - name: Run M6 J1-J4A boundary reconnaissance
         run: node test/run-m6-j1-j4a-boundary-reconnaissance.cjs
       - name: Run M6 J5-J7 boundary reconnaissance
@@ -97,6 +99,7 @@ jobs:
           path: |
             test/a-road-reconnaissance-report.json
             test/m6-export-completeness-report.json
+            test/m6-overpass-regional-comparison-report.json
             test/m6-j1-j4a-boundary-report.json
             test/m6-j5-j7-boundary-report.json
             test/m6-j8-j11-boundary-report.json
