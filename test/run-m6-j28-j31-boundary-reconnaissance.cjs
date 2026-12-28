@@ -9,9 +9,9 @@ const reportPath = path.join(__dirname, "m6-j28-j31-boundary-report.json");
 const port = 8773;
 const candidates = [
   ["M6", "J28", "Leyland"],
-  ["M6", "J29", "Lostock"],
-  ["M6", "J30", "Bamber Bridge"],
-  ["M6", "J31", "Preston"]
+  ["M6", "J29", "Bamber Bridge"],
+  ["M6", "J30", "Blacow Bridge"],
+  ["M6", "J31", "Samlesbury"]
 ];
 
 function assert(condition, message) {
@@ -66,7 +66,7 @@ function assert(condition, message) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "Boundary reconnaissance for M6 J28 Leyland, J29 Lostock, J30 Bamber Bridge and J31 Preston. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
+      purpose: "Boundary reconnaissance for M6 J28 Leyland, J29 Bamber Bridge, J30 Blacow Bridge and J31 Samlesbury. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
       dataLoad: { csv, geo },
       results: records
     };
