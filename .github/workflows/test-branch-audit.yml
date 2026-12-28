@@ -47,6 +47,9 @@ jobs:
       - name: Run M6 J8-J11 boundary reconnaissance
         run: node test/run-m6-j8-j11-boundary-reconnaissance.cjs
 
+      - name: Run M6 J12-J15 boundary reconnaissance
+        run: node test/run-m6-j12-j15-boundary-reconnaissance.cjs
+
       - name: Run A1(M) J5 Lemsford one-sided acceptance
         run: node test/run-a1m-j5-acceptance.cjs
 
@@ -78,6 +81,7 @@ jobs:
             test/a-road-reconnaissance-report.json
             test/m6-j5-j7-boundary-report.json
             test/m6-j8-j11-boundary-report.json
+            test/m6-j12-j15-boundary-report.json
             test/a1m-j5-acceptance-report.json
             test/a14-reconnaissance-report.json
             test/a12-reconnaissance-report.json
