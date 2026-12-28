@@ -11,7 +11,9 @@ const candidates = [
   ["M6", "J8", "M5 Interchange"],
   ["M6", "J9", "Wednesbury"],
   ["M6", "J10", "Walsall"],
-  ["M6", "J11", "Cannock"]
+  ["M6", "J10A", "Essington Interchange"],
+  ["M6", "J11", "Cannock"],
+  ["M6", "J11A", "Saredon"]
 ];
 
 function assert(condition, message) {
@@ -66,12 +68,12 @@ function assert(condition, message) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "Boundary reconnaissance for M6 J8 M5 Interchange, J9 Wednesbury, J10 Walsall and J11 Cannock. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
+      purpose: "Boundary reconnaissance for M6 J8 M5 Interchange, J9 Wednesbury, J10 Walsall, J10A Essington, J11 Cannock and J11A Saredon. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
       dataLoad: { csv, geo },
       results: records
     };
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
-    console.log("M6 J8/J9/J10/J11 BOUNDARY RECONNAISSANCE");
+    console.log("M6 J8/J9/J10/J10A/J11/J11A BOUNDARY RECONNAISSANCE");
     for (const r of records) console.log(JSON.stringify(r));
   } finally {
     if (browser) await browser.close();
