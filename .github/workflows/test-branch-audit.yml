@@ -55,6 +55,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run A-road junction reconnaissance
         run: node test/run-a-road-reconnaissance.cjs
+      - name: Run M6 J1-J4A boundary reconnaissance
+        run: node test/run-m6-j1-j4a-boundary-reconnaissance.cjs
       - name: Run M6 J5-J7 boundary reconnaissance
         run: node test/run-m6-boundary-reconnaissance.cjs
       - name: Run M6 J8-J11 boundary reconnaissance
@@ -92,6 +94,7 @@ jobs:
           name: junction-reconnaissance-reports
           path: |
             test/a-road-reconnaissance-report.json
+            test/m6-j1-j4a-boundary-report.json
             test/m6-j5-j7-boundary-report.json
             test/m6-j8-j11-boundary-report.json
             test/m6-j12-j15-boundary-report.json
