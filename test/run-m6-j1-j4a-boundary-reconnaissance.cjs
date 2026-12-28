@@ -62,6 +62,12 @@ function assert(condition, message) {
       );
       const result = await page.locator("#results").innerText();
       const nearby = await page.locator("#nearby").innerText();
+      if (road === "M6" && ["J1", "J2"].includes(junction)) {
+        assert(result.includes("Diagnostic nearest candidates (not confirmed matches):"),
+          road + " " + junction + " should expose useful unconfirmed candidate diagnostics: " + result);
+        assert(result.includes("coordinates="),
+          road + " " + junction + " diagnostic output should include candidate coordinates.");
+      }
       const match = result.match(/—\s*(\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
       records.push({ road, junction, expectedName, points: match ? Number(match[1]) : 0, result, nearby });
     }

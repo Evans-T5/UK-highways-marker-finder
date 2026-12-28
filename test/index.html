@@ -1006,6 +1006,50 @@
         group.push(entry);
       });
 
+      if (!candidateClusters.length) {
+        // Preserve useful evidence when numbered OSM points exist but none
+        // meets the independent mainline thresholds. Never select these
+        // candidates; show them only as diagnostic leads for manual review.
+        const diagnostic = ranked.slice(0, 15).map(function (entry, index) {
+          const j = entry.junction;
+          const tags = j.tags || {};
+          return (index + 1) + ". " + (j.name || "Unnamed junction") +
+            " | coordinates=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+            " | OSM ref=" + (j.ref || "-") +
+            " | A/B MP=" +
+            (Number.isFinite(entry.markerPostDistance)
+              ? Math.round(entry.markerPostDistance) + "m (" + entry.nearestPost.reference + ")"
+              : "not found") +
+            " | J/K/L/M slip MP=" +
+            (Number.isFinite(entry.slipPostDistance)
+              ? Math.round(entry.slipPostDistance) + "m (" + entry.nearestSlipPost.reference + ")"
+              : "not found") +
+            " | matching mainline=" +
+            (Number.isFinite(entry.mainlineDistance)
+              ? Math.round(entry.mainlineDistance) + "m (" +
+                (entry.nearestMainline.ref || entry.nearestMainline.name || "unnamed") + ")"
+              : "not found") +
+            " | motorway-link candidate=" +
+            (Number.isFinite(entry.roadLinkDistance)
+              ? Math.round(entry.roadLinkDistance) + "m (" +
+                (entry.nearestRoadLink.ref || entry.nearestRoadLink.destinationRef || "unreferenced link") + ")"
+              : "not found");
+        }).join("\n");
+
+        document.getElementById("results").textContent =
+          road + " J" + junctionRef +
+          " — numbered points exist, but none met the independent mainline confirmation thresholds (" +
+          MAX_MAINLINE_MARKER_POST_DISTANCE + "m for an A/B marker post or " +
+          MAX_MAINLINE_DISTANCE + "m for matching mainline geometry). " +
+          "No junction has been selected.\n\n" +
+          "Diagnostic nearest candidates (not confirmed matches):\n" +
+          (diagnostic || "No numbered candidates were available to display.");
+        document.getElementById("nearby").textContent =
+          "No junction selected. These nearest candidates are diagnostic only; mainline evidence is insufficient.";
+        setStatus("Could not safely associate the numbered point with " + road + ".");
+        return true;
+      }
+
       let selectedCluster = candidateClusters[0] || [];
       if (candidateClusters.length > 1) {
         // A close A/B marker post can disambiguate competing groups. If
