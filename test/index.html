@@ -1034,7 +1034,7 @@
               ? Math.round(entry.roadLinkDistance) + "m (" +
                 (entry.nearestRoadLink.ref || entry.nearestRoadLink.destinationRef || "unreferenced link") + ")"
               : "not found");
-        }).join("\\n");
+        }).join("\n");
 
         document.getElementById("results").textContent =
           road + " J" + junctionRef +
