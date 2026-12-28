@@ -10,6 +10,7 @@ const port = 8773;
 const candidates = [
   ["M6", "J20", "Lymm"],
   ["M6", "J21", "Woolston"],
+  ["M6", "J21A", "Croft Interchange"],
   ["M6", "J22", "Winwick"],
   ["M6", "J23", "Haydock"]
 ];
@@ -66,12 +67,12 @@ function assert(condition, message) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "Boundary reconnaissance for M6 J20 Lymm, J21 Woolston, J22 Winwick and J23 Haydock. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
+      purpose: "Boundary reconnaissance for M6 J20 Lymm, J21 Woolston, J21A Croft Interchange, J22 Winwick and J23 Haydock. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
       dataLoad: { csv, geo },
       results: records
     };
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
-    console.log("M6 J20/J21/J22/J23 BOUNDARY RECONNAISSANCE");
+    console.log("M6 J20/J21/J21A/J22/J23 BOUNDARY RECONNAISSANCE");
     for (const r of records) console.log(JSON.stringify(r));
   } finally {
     if (browser) await browser.close();
