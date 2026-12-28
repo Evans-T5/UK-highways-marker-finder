@@ -99,6 +99,49 @@ function markerKm(reference) {
       distanceMetres: Math.round(distance(point, post))
     })).sort((a, b) => a.differenceKm - b.differenceKm || a.distanceMetres - b.distanceMetres);
 
+    // Report gaps in the A12 A/B marker-post gazetteer around J13.
+    // This is a coverage warning only: absent rows do not prove physical posts are absent.
+    const referencePositions = new Map();
+    loaded.posts.forEach(post => {
+      const km = markerKm(post.reference);
+      if (km === null || km < 108 || km > 115.9) return;
+      const key = km.toFixed(1);
+      if (!referencePositions.has(key)) referencePositions.set(key, []);
+      referencePositions.get(key).push(post.reference);
+    });
+    const missingTenths = [];
+    for (let tenths = 1080; tenths <= 1159; tenths++) {
+      const key = (tenths / 10).toFixed(1);
+      if (!referencePositions.has(key)) missingTenths.push(key);
+    }
+    const missingRanges = [];
+    missingTenths.forEach(value => {
+      const last = missingRanges[missingRanges.length - 1];
+      if (last && Math.round(Number(last.to) * 10) + 1 === Math.round(Number(value) * 10)) {
+        last.to = value;
+        last.count++;
+      } else {
+        missingRanges.push({ from: value, to: value, count: 1 });
+      }
+    });
+    const postsInCoverageWindow = loaded.posts.filter(post => {
+      const km = markerKm(post.reference);
+      return km !== null && km >= 108 && km <= 115.9;
+    });
+    const markerReferenceCoverage = {
+      windowKm: { from: 108.0, to: 115.9 },
+      expected100mReferencePositions: 80,
+      representedReferencePositions: referencePositions.size,
+      unrepresentedReferencePositions: missingTenths.length,
+      unrepresentedRanges: missingRanges,
+      postRowsInWindow: postsInCoverageWindow.length,
+      suffixCounts: {
+        A: postsInCoverageWindow.filter(post => /A$/i.test(post.reference)).length,
+        B: postsInCoverageWindow.filter(post => /B$/i.test(post.reference)).length
+      },
+      interpretation: "This identifies positions with no A12 A/B gazetteer row in the selected reference window. It is a source-data coverage warning, not proof that physical marker posts are absent and not permission to infer a junction match."
+    };
+
     const report = {
       createdAt: new Date().toISOString(),
       purpose: "Read-only A12 J13 marker-post reference diagnostic. The published 109.6km markerpost is compared with the app's A/B marker-post records and the locally numbered OSM junction point. This is investigative only and does not change junction acceptance thresholds or assign a junction match.",
@@ -108,6 +151,7 @@ function markerKm(reference) {
       candidatePointCount: candidates.length,
       candidatePoints: candidates,
       a12ABPostCount: loaded.posts.length,
+      markerReferenceCoverage,
       exactP1096AorBPresent: loaded.posts.some(p => /^P?109\/6[AB]$/i.test(String(p.reference).trim())),
       nearestByGeography: spatial.slice(0, 25),
       nearestByPublishedMarkerReference: byReference.slice(0, 25),
@@ -117,6 +161,7 @@ function markerKm(reference) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
     console.log("A12 J13 markerpost diagnostic: " + loaded.posts.length + " A/B posts; exact P109/6 present: " + report.exactP1096AorBPresent);
+    console.log("A12 marker-reference coverage 108.0-115.9: " + markerReferenceCoverage.representedReferencePositions + "/80 positions represented; gaps: " + markerReferenceCoverage.unrepresentedRanges.map(g => g.from + "-" + g.to + " (" + g.count + ")").join("; "));
     console.log("Nearest geographically: " + spatial.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m").join("; "));
     console.log("Nearest reference: " + byReference.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m (" + p.differenceKm.toFixed(1) + "km ref offset)").join("; "));
   } finally {
