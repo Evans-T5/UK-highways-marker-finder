@@ -65,7 +65,7 @@ function assert(condition, message) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "Boundary reconnaissance for M6 J43 Skirsgill, J44 Catterlen Interchange and J45 Golden Fleece. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
+      purpose: "Boundary reconnaissance for M6 J43 Rosehill Roundabout, J44 Kingstown Interchange and J45 Guards Mill. Nearby point matches are diagnostic only; proximity does not establish junction identity.",
       dataLoad: { csv, geo },
       results: records
     };
