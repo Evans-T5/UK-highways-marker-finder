@@ -150,7 +150,8 @@ function markerKm(reference) {
       diagnosticRadiusMetres,
       candidatePointCount: candidates.length,
       candidatePoints: candidates,
-      a12ABPostCount: loaded.posts.length,\n      markerReferenceCoverage,
+      a12ABPostCount: loaded.posts.length,
+      markerReferenceCoverage,
       exactP1096AorBPresent: loaded.posts.some(p => /^P?109\/6[AB]$/i.test(String(p.reference).trim())),
       nearestByGeography: spatial.slice(0, 25),
       nearestByPublishedMarkerReference: byReference.slice(0, 25),
@@ -160,7 +161,8 @@ function markerKm(reference) {
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
     console.log("A12 J13 markerpost diagnostic: " + loaded.posts.length + " A/B posts; exact P109/6 present: " + report.exactP1096AorBPresent);
-    console.log("A12 marker-reference coverage 108.0-115.9: " + markerReferenceCoverage.representedReferencePositions + "/80 positions represented; gaps: " + markerReferenceCoverage.unrepresentedRanges.map(g => g.from + "-" + g.to + " (" + g.count + ")").join("; "));\n    console.log("Nearest geographically: " + spatial.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m").join("; "));
+    console.log("A12 marker-reference coverage 108.0-115.9: " + markerReferenceCoverage.representedReferencePositions + "/80 positions represented; gaps: " + markerReferenceCoverage.unrepresentedRanges.map(g => g.from + "-" + g.to + " (" + g.count + ")").join("; "));
+    console.log("Nearest geographically: " + spatial.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m").join("; "));
     console.log("Nearest reference: " + byReference.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m (" + p.differenceKm.toFixed(1) + "km ref offset)").join("; "));
   } finally {
     if (browser) await browser.close();
