@@ -62,11 +62,21 @@ function assert(condition, message) {
       );
       const result = await page.locator("#results").innerText();
       const nearby = await page.locator("#nearby").innerText();
-      if (road === "M6" && ["J1", "J2"].includes(junction)) {
-        assert(result.includes("Diagnostic nearest candidates (not confirmed matches):"),
-          road + " " + junction + " should expose useful unconfirmed candidate diagnostics: " + result);
-        assert(result.includes("coordinates="),
-          road + " " + junction + " diagnostic output should include candidate coordinates.");
+      if (road === "M6" && junction === "J1") {
+        assert(result.includes("1 numbered point(s) confirmed"),
+          "M6 J1 should have one marker-anchored Rugby candidate: " + result);
+        assert(result.includes("P137/4A") || result.includes("P137/4B"),
+          "M6 J1 should be anchored by P137/4A or P137/4B: " + result);
+        assert(result.includes("coordinates=52.408100, -1.245700"),
+          "M6 J1 should use the published Rugby reference coordinate: " + result);
+      }
+      if (road === "M6" && junction === "J2") {
+        assert(result.includes("1 numbered point(s) confirmed"),
+          "M6 J2 should have one marker-anchored Ansty candidate: " + result);
+        assert(result.includes("P150/4A") || result.includes("P150/4B"),
+          "M6 J2 should be anchored by P150/4A or P150/4B: " + result);
+        assert(result.includes("coordinates=52.437900, -1.429800"),
+          "M6 J2 should use the published Ansty reference coordinate: " + result);
       }
       const match = result.match(/—\s*(\d+)\s+numbered (?:junction )?point\(s\) confirmed/i);
       records.push({ road, junction, expectedName, points: match ? Number(match[1]) : 0, result, nearby });
