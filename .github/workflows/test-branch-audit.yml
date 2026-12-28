@@ -14,70 +14,67 @@ permissions:
   contents: read
 
 jobs:
-  browser-audit:
+  browser-core:
+    name: Core browser and app acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out test branch
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Install Playwright
-        run: npm install --no-save playwright
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
       - name: Run the full browser audit
         run: node test/run-audit.cjs
-
       - name: Run app acceptance checks
         run: node test/run-app-acceptance.cjs
-
-      - name: Run A1(M) road reconnaissance
-        run: node test/run-a-road-reconnaissance.cjs
-
-      - name: Run M6 J5-J7 boundary reconnaissance
-        run: node test/run-m6-boundary-reconnaissance.cjs
-
-      - name: Run M6 J8-J11 boundary reconnaissance
-        run: node test/run-m6-j8-j11-boundary-reconnaissance.cjs
-
-      - name: Run M6 J12-J15 boundary reconnaissance
-        run: node test/run-m6-j12-j15-boundary-reconnaissance.cjs
-
-      - name: Run A1(M) J5 Lemsford one-sided acceptance
-        run: node test/run-a1m-j5-acceptance.cjs
-
-      - name: Run A14 junction reconnaissance
-        run: node test/run-a14-reconnaissance.cjs
-
-      - name: Run A12 junction reconnaissance
-        run: node test/run-a12-reconnaissance.cjs
-
-      - name: Run A12 unconfirmed candidate diagnostics
-        run: node test/run-a12-candidate-diagnostics.cjs
-
-      - name: Run A14 J1 exact-reference regression acceptance
-        run: node test/run-a14-j1-identity-acceptance.cjs
-
-      - name: Run A-road marker-post acceptance checks
-        run: node test/run-a-road-acceptance.cjs
-
-      - name: Run A1(M) J52/J53 route evidence acceptance checks
-        run: node test/run-a1m-route-alias.cjs
-
-      - name: Save audit reports
+      - name: Save core audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: junction-and-a-road-audit-reports
+          name: core-browser-audit-reports
+          path: test/automated-audit-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  junction-reconnaissance:
+    name: Junction reconnaissance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run A-road junction reconnaissance
+        run: node test/run-a-road-reconnaissance.cjs
+      - name: Run M6 J5-J7 boundary reconnaissance
+        run: node test/run-m6-boundary-reconnaissance.cjs
+      - name: Run M6 J8-J11 boundary reconnaissance
+        run: node test/run-m6-j8-j11-boundary-reconnaissance.cjs
+      - name: Run M6 J12-J15 boundary reconnaissance
+        run: node test/run-m6-j12-j15-boundary-reconnaissance.cjs
+      - name: Run A1(M) J5 Lemsford one-sided acceptance
+        run: node test/run-a1m-j5-acceptance.cjs
+      - name: Run A14 junction reconnaissance
+        run: node test/run-a14-reconnaissance.cjs
+      - name: Run A12 junction reconnaissance
+        run: node test/run-a12-reconnaissance.cjs
+      - name: Run A12 unconfirmed candidate diagnostics
+        run: node test/run-a12-candidate-diagnostics.cjs
+      - name: Save junction reconnaissance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junction-reconnaissance-reports
           path: |
-            test/automated-audit-report.json
             test/a-road-reconnaissance-report.json
             test/m6-j5-j7-boundary-report.json
             test/m6-j8-j11-boundary-report.json
@@ -86,6 +83,25 @@ jobs:
             test/a14-reconnaissance-report.json
             test/a12-reconnaissance-report.json
             test/a12-candidate-diagnostics-report.json
-            test/a14-j1-identity-acceptance-report.json
           if-no-files-found: warn
           retention-days: 14
+
+  acceptance-regressions:
+    name: Exact marker and route regression checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run A14 J1 exact-reference regression acceptance
+        run: node test/run-a14-j1-identity-acceptance.cjs
+      - name: Run A-road marker-post acceptance checks
+        run: node test/run-a-road-acceptance.cjs
+      - name: Run A1(M) J52/J53 route evidence acceptance checks
+        run: node test/run-a1m-route-alias.cjs
