@@ -75,7 +75,7 @@ const port = 8765;
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
     if (report.testCount !== 69) {
-      throw new Error("Expected 67 audit checks; actual: " + report.testCount);
+      throw new Error("Expected 69 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
