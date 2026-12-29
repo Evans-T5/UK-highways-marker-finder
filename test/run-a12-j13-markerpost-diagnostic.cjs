@@ -248,7 +248,14 @@ function markerKm(reference) {
           "ward_code", "area_code", "customer_code", "feature_type_code",
           "feature_group_code", "feat_ext_1_easting", "feat_ext_1_northing"
         ],
-        limitation: "The published preview exposes asset identifiers, section references and coordinates, not an explicit Pnnn/nA or Pnnn/nB crosswalk. A direct equivalence to the app's P-format references has not been established."
+        previewedFeatureCodes: ["MKRF"],
+        assetCatalogueDefinition: {
+          assetCode: "MKRF",
+          sourceUrl: "https://nationalhighways.co.uk/media/vjybq5ev/admmv13_part_4_asset_reference_catalogue_final.pdf",
+          page: 56,
+          description: "Physical reference markers typically located on the hard shoulder or central reserve, showing the direction to the nearest ERT approximately every 100m on motorway sections."
+        },
+        limitation: "The previewed records use the MKRF reference-marker asset code. National Highways defines that as a physical reference-marker asset class; the published preview does not provide a crosswalk from those asset IDs to the app's P-format A/B driver-location references. They must not be treated as equivalent without further evidence."
       },
       currentNationalHighwaysNetworkModel: {
         publisher: "National Highways",
