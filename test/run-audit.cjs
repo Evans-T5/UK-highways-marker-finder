@@ -149,7 +149,7 @@ const port = 8765;
       { label: "M6 J36 — Crooklands Interchange", points: 2, names: ["Crooklands Interchange"], markerPosts: ["P406/7B", "P405/9A"] },
       { label: "M6 J37 — Killington Interchange", points: 2, names: ["Killington Interchange"], markerPosts: ["P418/3A", "P419/0B"] },
       { label: "M6 J38 — Tebay", points: 2, names: ["Tebay"], markerPosts: ["P432/7B", "P432/0B"] },
-      { label: "M6 J39 — Shap / Hardendale Interchange", points: 2, names: ["Shap", "Hardendale"], markerPosts: ["P440/8A", "P441/8B"] },
+      { label: "M6 J39 — Shap / Hardendale Interchange", points: 2, names: ["Shap"], markerPosts: ["P440/8A", "P441/8B"] },
       { label: "M6 J19", points: 2, names: ["Tabley Interchange"], markerPosts: ["P290/5B", "P289/4A"] },
       { label: "M6 J5 — Castle Bromwich Interchange", points: 1, names: ["Castle Bromwich Interchange"], markerPosts: ["P178/1A"] },
       { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
