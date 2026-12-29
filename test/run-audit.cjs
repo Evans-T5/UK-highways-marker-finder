@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
+        /^(M1 J19|M6 J5|M6 J6|M6 J7|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
       )
     }, null, 2));
 
@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 67) {
-      throw new Error("Expected 67 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 69) {
+      throw new Error("Expected 69 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -89,7 +89,7 @@ const port = 8765;
       throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
     }
     const requiredMatches = [
-      "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange",
       "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
@@ -113,7 +113,9 @@ const port = 8765;
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M8 J1", points: 1, names: ["Hermiston Gait"] },
       { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },
+      { label: "M6 J5 — Castle Bromwich Interchange", points: 1, names: ["Castle Bromwich Interchange"], markerPosts: ["P178/1A"] },
       { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
+      { label: "M6 J7 — Great Barr Interchange", points: 2, names: ["Great Barr Interchange"], markerPosts: ["P190/7B", "P189/9A"] },
       { label: "M60 J12", points: 5, names: ["Eccles Interchange"], markerPosts: ["P19/2A", "P20/1B", "P19/8B", "P19/4A", "P19/5B"] },
       // Simister is shared by M60 J18 and M62 J18; keep each route tied to its own A/B marker-post evidence.
       { label: "M60 J18", points: 2, names: ["Simister Interchange"], markerPosts: ["P32/4B", "P31/1A"] },
