@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M6 J5|M6 J6|M6 J7|M6 J8|M6 J9|M6 J10|M6 J10A|M6 J11|M6 J11A|M6 J12|M6 J13|M6 J14|M6 J15|M6 J16|M6 J17|M6 J18|M6 J19|M6 J20|M6 J21|M6 J22|M6 J23|M6 J24|M6 J25|M6 J26|M6 J27|M6 J28|M6 J29|M6 J30|M6 J31|M6 J31A|M6 J32|M6 J33|M6 J34|M6 J35|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
+        /^(M1 J19|M6 J5|M6 J6|M6 J7|M6 J8|M6 J9|M6 J10|M6 J10A|M6 J11|M6 J11A|M6 J12|M6 J13|M6 J14|M6 J15|M6 J16|M6 J17|M6 J18|M6 J19|M6 J20|M6 J21|M6 J22|M6 J23|M6 J24|M6 J25|M6 J26|M6 J27|M6 J28|M6 J29|M6 J30|M6 J31|M6 J31A|M6 J32|M6 J33|M6 J34|M6 J35|M6 J36|M6 J37|M6 J38|M6 J39|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
       )
     }, null, 2));
 
@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 97) {
-      throw new Error("Expected 97 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 101) {
+      throw new Error("Expected 101 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -89,7 +89,7 @@ const port = 8765;
       throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
     }
     const requiredMatches = [
-      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19", "M6 J20 — Lymm Interchange", "M6 J21 — Woolston Interchange", "M6 J22 — Winwick Interchange", "M6 J23 — Haydock Island", "M6 J24 — Ashton Interchange", "M6 J25 — Bryn Interchange", "M6 J26 — Orrell Interchange", "M6 J27 — Shevington Interchange", "M6 J28 — Leyland Interchange", "M6 J29 — Bamber Bridge Interchange", "M6 J30 — Blacow Bridge", "M6 J31 — Samlesbury Interchange", "M6 J31A — Haighton Interchange", "M6 J32 — Broughton Interchange", "M6 J33 — Hampson Green Interchange", "M6 J34 — Lune Valley / Halton (source name varies)", "M6 J35 — Carnforth Interchange",
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19", "M6 J20 — Lymm Interchange", "M6 J21 — Woolston Interchange", "M6 J22 — Winwick Interchange", "M6 J23 — Haydock Island", "M6 J24 — Ashton Interchange", "M6 J25 — Bryn Interchange", "M6 J26 — Orrell Interchange", "M6 J27 — Shevington Interchange", "M6 J28 — Leyland Interchange", "M6 J29 — Bamber Bridge Interchange", "M6 J30 — Blacow Bridge", "M6 J31 — Samlesbury Interchange", "M6 J31A — Haighton Interchange", "M6 J32 — Broughton Interchange", "M6 J33 — Hampson Green Interchange", "M6 J34 — Lune Valley / Halton (source name varies)", "M6 J35 — Carnforth Interchange", "M6 J36 — Crooklands Interchange", "M6 J37 — Killington Interchange", "M6 J38 — Tebay", "M6 J39 — Shap / Hardendale Interchange",
       "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
@@ -146,6 +146,10 @@ const port = 8765;
       // Public naming differs between Lune Valley and Halton; assert count and anchors, not a disputed label.
       { label: "M6 J34 — Lune Valley / Halton (source name varies)", points: 2, names: [], markerPosts: ["P386/2B", "P387/3B"] },
       { label: "M6 J35 — Carnforth Interchange", points: 2, names: ["Carnforth Interchange"], markerPosts: ["P394/5B", "P393/5A"] },
+      { label: "M6 J36 — Crooklands Interchange", points: 2, names: ["Crooklands Interchange"], markerPosts: ["P406/7B", "P405/9A"] },
+      { label: "M6 J37 — Killington Interchange", points: 2, names: ["Killington Interchange"], markerPosts: ["P418/3A", "P419/0B"] },
+      { label: "M6 J38 — Tebay", points: 2, names: ["Tebay"], markerPosts: ["P432/7B", "P432/0B"] },
+      { label: "M6 J39 — Shap / Hardendale Interchange", points: 2, names: ["Shap"], markerPosts: ["P440/8A", "P441/8B"] },
       { label: "M6 J19", points: 2, names: ["Tabley Interchange"], markerPosts: ["P290/5B", "P289/4A"] },
       { label: "M6 J5 — Castle Bromwich Interchange", points: 1, names: ["Castle Bromwich Interchange"], markerPosts: ["P178/1A"] },
       { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
