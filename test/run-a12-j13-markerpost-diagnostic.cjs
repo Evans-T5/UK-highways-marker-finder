@@ -165,8 +165,8 @@ function markerKm(reference) {
     const additionalInCurrent = Array.from(currentReferenceSet).filter(reference =>
       !historicExpectedSet.has(reference)
     ).sort();
-    const p1084 = loaded.posts.find(post => normal(post.reference) === "P1084");
-    const p1133 = loaded.posts.find(post => normal(post.reference) === "P1133");
+    const p1084 = loaded.posts.find(post => normal(post.reference) === "P1084A");
+    const p1133 = loaded.posts.find(post => normal(post.reference) === "P1133A");
     assert(p1084 && p1133, "Expected the historic A12 anchor posts P108/4A and P113/3A.");
     const historicSourceComparison = {
       source: {
