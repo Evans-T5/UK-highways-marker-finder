@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M6 J5|M6 J6|M6 J7|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
+        /^(M1 J19|M6 J5|M6 J6|M6 J7|M6 J8|M6 J9|M6 J10|M6 J10A|M6 J11|M6 J11A|M6 J12|M6 J13|M6 J14|M6 J15|M6 J16|M6 J17|M6 J18|M6 J19|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
       )
     }, null, 2));
 
@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 69) {
-      throw new Error("Expected 69 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 80) {
+      throw new Error("Expected 80 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -89,7 +89,7 @@ const port = 8765;
       throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
     }
     const requiredMatches = [
-      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange",
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19",
       "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
@@ -113,6 +113,20 @@ const port = 8765;
       { label: "M1 J19", points: 1, names: ["Catthorpe Interchange"] },
       { label: "M8 J1", points: 1, names: ["Hermiston Gait"] },
       { label: "M58 J6", points: 1, names: ["Orrell Interchange"], markerPosts: ["P28/8A"] },
+      { label: "M6 J8 — Ray Hall Interchange", points: 2, names: ["Ray Hall Interchange"], markerPosts: ["P194/3B", "P191/0A"] },
+      { label: "M6 J9 — Wednesbury Interchange", points: 2, names: ["Wednesbury Interchange"], markerPosts: ["P195/4A", "P196/0A"] },
+      { label: "M6 J10", points: 2, names: ["Bentley Interchange"], markerPosts: ["P198/8B", "P197/5A"] },
+      { label: "M6 J10A — Essington Interchange", points: 1, names: ["Essington Interchange"], markerPosts: ["P203/4A"] },
+      { label: "M6 J11 — Laney Green Interchange", points: 2, names: ["Laney Green Interchange"], markerPosts: ["P206/6A", "P207/6B"] },
+      { label: "M6 J11A — Saredon", points: 1, names: ["Saredon"], markerPosts: ["P209/3A"] },
+      { label: "M6 J12 — Gailey Interchange", points: 2, names: ["Gailey Interchange"], markerPosts: ["P211/0A", "P212/1A"] },
+      { label: "M6 J13 — Dunston Interchange", points: 2, names: ["Dunston Interchange"], markerPosts: ["P219/4A", "P220/2B"] },
+      { label: "M6 J14 — Creswell Interchange", points: 2, names: ["Creswell Interchange"], markerPosts: ["P228/1A", "P228/8B"] },
+      { label: "M6 J15", points: 2, names: ["Hanchurch Interchange"], markerPosts: ["P246/5B", "P245/9B"] },
+      { label: "M6 J16 — Barthomley Interchange", points: 2, names: ["Barthomley Interchange"], markerPosts: ["P260/9B", "P261/8A"] },
+      { label: "M6 J17 — Sandbach", points: 2, names: ["Sandbach"], markerPosts: ["P270/7A", "P271/4B"] },
+      { label: "M6 J18 — Middlewich Interchange", points: 2, names: ["Middlewich Interchange"], markerPosts: ["P276/5A", "P277/4A"] },
+      { label: "M6 J19", points: 2, names: ["Tabley Interchange"], markerPosts: ["P290/5B", "P289/4A"] },
       { label: "M6 J5 — Castle Bromwich Interchange", points: 1, names: ["Castle Bromwich Interchange"], markerPosts: ["P178/1A"] },
       { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
       { label: "M6 J7 — Great Barr Interchange", points: 2, names: ["Great Barr Interchange"], markerPosts: ["P190/7B", "P189/9A"] },
