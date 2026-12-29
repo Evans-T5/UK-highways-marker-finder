@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M6 J5|M6 J6|M6 J7|M6 J8|M6 J9|M6 J10|M6 J10A|M6 J11|M6 J11A|M6 J12|M6 J13|M6 J14|M6 J15|M6 J16|M6 J17|M6 J18|M6 J19|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
+        /^(M1 J19|M6 J5|M6 J6|M6 J7|M6 J8|M6 J9|M6 J10|M6 J10A|M6 J11|M6 J11A|M6 J12|M6 J13|M6 J14|M6 J15|M6 J16|M6 J17|M6 J18|M6 J19|M6 J20|M6 J21|M6 J22|M6 J23|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
       )
     }, null, 2));
 
@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 80) {
-      throw new Error("Expected 80 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 84) {
+      throw new Error("Expected 84 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -89,7 +89,7 @@ const port = 8765;
       throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
     }
     const requiredMatches = [
-      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19",
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19", "M6 J20 — Lymm Interchange", "M6 J21 — Woolston Interchange", "M6 J22 — Winwick Interchange", "M6 J23 — Haydock Island",
       "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
@@ -126,6 +126,10 @@ const port = 8765;
       { label: "M6 J16 — Barthomley Interchange", points: 2, names: ["Barthomley Interchange"], markerPosts: ["P260/9B", "P261/8A"] },
       { label: "M6 J17 — Sandbach", points: 2, names: ["Sandbach"], markerPosts: ["P270/7A", "P271/4B"] },
       { label: "M6 J18 — Middlewich Interchange", points: 2, names: ["Middlewich Interchange"], markerPosts: ["P276/5A", "P277/4A"] },
+      { label: "M6 J20 — Lymm Interchange", points: 2, names: ["Lymm Interchange"], markerPosts: ["P299/0B", "P296/7A"] },
+      { label: "M6 J21 — Woolston Interchange", points: 2, names: ["Woolston Interchange"], markerPosts: ["P303/2B", "P302/1A"] },
+      { label: "M6 J22 — Winwick Interchange", points: 2, names: ["Winwick Interchange"], markerPosts: ["P308/9A", "P309/8B"] },
+      { label: "M6 J23 — Haydock Island", points: 2, names: ["Haydock Island"], markerPosts: ["P313/9A", "P314/7B"] },
       { label: "M6 J19", points: 2, names: ["Tabley Interchange"], markerPosts: ["P290/5B", "P289/4A"] },
       { label: "M6 J5 — Castle Bromwich Interchange", points: 1, names: ["Castle Bromwich Interchange"], markerPosts: ["P178/1A"] },
       { label: "M6 J6 — Spaghetti Junction", points: 2, names: ["Gravelly Hill Interchange"], markerPosts: ["P184/1B", "P183/1A"] },
