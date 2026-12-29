@@ -142,16 +142,102 @@ function markerKm(reference) {
       interpretation: "This identifies positions with no A12 A/B gazetteer row in the selected reference window. It is a source-data coverage warning, not proof that physical marker posts are absent and not permission to infer a junction match."
     };
 
+    // Historical cross-check against Highways England's official 2015 marker-post listing.
+    // The PDF lists A12 P108/0A-P108/4A, then resumes at P113/3A; the 48 intervening
+    // tenths are not listed. It then continues through P115/9A in this window.
+    // This records what the 2015 source says; it does not establish whether physical signs existed.
+    const historicExpectedReferences = [];
+    for (let tenths = 1080; tenths <= 1084; tenths++) {
+      const value = (tenths / 10).toFixed(1).split(".");
+      historicExpectedReferences.push("P" + value[0] + "/" + value[1] + "A");
+    }
+    for (let tenths = 1133; tenths <= 1159; tenths++) {
+      const value = (tenths / 10).toFixed(1).split(".");
+      historicExpectedReferences.push("P" + value[0] + "/" + value[1] + "A");
+    }
+    const historicExpectedSet = new Set(historicExpectedReferences);
+    const currentReferenceSet = new Set(postsInCoverageWindow.map(post =>
+      String(post.reference || "").trim().toUpperCase()
+    ));
+    const missingFromCurrent = historicExpectedReferences.filter(reference =>
+      !currentReferenceSet.has(reference)
+    );
+    const additionalInCurrent = Array.from(currentReferenceSet).filter(reference =>
+      !historicExpectedSet.has(reference)
+    ).sort();
+    const p1084 = loaded.posts.find(post => normal(post.reference) === "P1084A");
+    const p1133 = loaded.posts.find(post => normal(post.reference) === "P1133A");
+    assert(p1084 && p1133, "Expected the historic A12 anchor posts P108/4A and P113/3A.");
+    const historicSourceComparison = {
+      source: {
+        publisher: "Highways England",
+        publicationDate: "2015-07-03",
+        landingPage: "https://www.gov.uk/government/publications/marker-post-locations",
+        document: "Marker Posts PDF (6.44 MB, 1,599 pages)",
+        documentPage: 104,
+        documentUrl: "https://assets.publishing.service.gov.uk/media/5a74f61540f0b6399b2af8f9/Copy_of_MarkerpostFinder.pdf#page=104"
+      },
+      referenceRangesListed: [
+        { from: "108.0", to: "108.4", suffix: "A", junctionRange: "J12/13", count: 5 },
+        { from: "113.3", to: "115.1", suffix: "A", junctionRange: "J13/14", count: 19 },
+        { from: "115.2", to: "115.9", suffix: "A", junctionRange: "J14/15", count: 8 }
+      ],
+      historicUnlistedRange: {
+        from: "108.5",
+        to: "113.2",
+        tenthsWithoutA12ReferenceRows: 48,
+        exactP1096AorBListed: false
+      },
+      currentDataset: {
+        rowsInWindow: postsInCoverageWindow.length,
+        distinctReferencesInWindow: currentReferenceSet.size,
+        suffixCounts: markerReferenceCoverage.suffixCounts,
+        missingHistoricReferences: missingFromCurrent,
+        additionalReferencesNotInHistoricList: additionalInCurrent,
+        exactReferenceSetMatch: missingFromCurrent.length === 0 && additionalInCurrent.length === 0
+      },
+      spatialAnchors: {
+        junctionPoint: { name: point.name, lat: point.lat, lon: point.lon, osmId: point.osmId },
+        beforeGap: {
+          reference: p1084.reference,
+          lat: p1084.lat,
+          lon: p1084.lon,
+          distanceFromJunctionMetres: Math.round(distance(point, p1084))
+        },
+        afterGap: {
+          reference: p1133.reference,
+          lat: p1133.lat,
+          lon: p1133.lon,
+          distanceFromJunctionMetres: Math.round(distance(point, p1133))
+        },
+        straightLineBetweenAnchorPostsMetres: Math.round(distance(p1084, p1133))
+      },
+      separateJunctionReference: {
+        source: "Roads.org.uk",
+        sourceUrl: "https://www.roads.org.uk/motorway/a12/370",
+        reportedA12J13MarkerpostKm: expectedMarkerKm,
+        note: "This is a secondary junction-page reference. It is not an exact marker-post row in the 2015 Highways England listing."
+      },
+      interpretation: "The current app's A12 records in 108.0-115.9 km match the reference set recorded in the official 2015 Highways England listing: 32 A-suffix rows, with the same 108.5-113.2 km reference gap. The gap therefore predates the current app dataset and is not explained by a recent app import alone. The listing does not prove that physical posts were absent. The separate 109.6 km junction reference needs reconciliation against the official marker-post sequence before it is used as an exact post expectation. No junction match or matching-rule change is authorised by this evidence."
+    };
+    assert(historicSourceComparison.currentDataset.exactReferenceSetMatch,
+      "Current A12 marker references differ from the 2015 Highways England listing. Missing: " +
+      missingFromCurrent.join(", ") + "; additional: " + additionalInCurrent.join(", "));
+    assert(postsInCoverageWindow.length === 32 && markerReferenceCoverage.suffixCounts.A === 32 &&
+      markerReferenceCoverage.suffixCounts.B === 0,
+      "Unexpected A12 J13 coverage-window row or suffix count.");
+
     const report = {
       createdAt: new Date().toISOString(),
-      purpose: "Read-only A12 J13 marker-post reference diagnostic. The published 109.6km markerpost is compared with the app's A/B marker-post records and the locally numbered OSM junction point. This is investigative only and does not change junction acceptance thresholds or assign a junction match.",
+      purpose: "Read-only A12 J13 source-history diagnostic. It compares the app's A/B marker-post records with the official 2015 Highways England marker-post listing and a separately published 109.6km junction reference. This is investigative only and does not change junction acceptance thresholds or assign a junction match.",
       dataLoad: { csv: loaded.csv, geo: loaded.geo },
-      publishedReference: { road: "A12", junction: "J13", name: "Trueloves Interchange", markerKm: expectedMarkerKm },
+      publishedReference: { road: "A12", junction: "J13", name: "Trueloves Interchange", markerKm: expectedMarkerKm, source: "Roads.org.uk", sourceUrl: "https://www.roads.org.uk/motorway/a12/370" },
       diagnosticRadiusMetres,
       candidatePointCount: candidates.length,
       candidatePoints: candidates,
       a12ABPostCount: loaded.posts.length,
       markerReferenceCoverage,
+      historicSourceComparison,
       exactP1096AorBPresent: loaded.posts.some(p => /^P?109\/6[AB]$/i.test(String(p.reference).trim())),
       nearestByGeography: spatial.slice(0, 25),
       nearestByPublishedMarkerReference: byReference.slice(0, 25),
@@ -162,6 +248,7 @@ function markerKm(reference) {
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
     console.log("A12 J13 markerpost diagnostic: " + loaded.posts.length + " A/B posts; exact P109/6 present: " + report.exactP1096AorBPresent);
     console.log("A12 marker-reference coverage 108.0-115.9: " + markerReferenceCoverage.representedReferencePositions + "/80 positions represented; gaps: " + markerReferenceCoverage.unrepresentedRanges.map(g => g.from + "-" + g.to + " (" + g.count + ")").join("; "));
+    console.log("2015 Highways England source comparison: " + historicSourceComparison.currentDataset.exactReferenceSetMatch + " (" + historicSourceComparison.currentDataset.distinctReferencesInWindow + " current references match " + historicExpectedReferences.length + " historic references).");
     console.log("Nearest geographically: " + spatial.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m").join("; "));
     console.log("Nearest reference: " + byReference.slice(0, 8).map(p => p.reference + " " + p.distanceMetres + "m (" + p.differenceKm.toFixed(1) + "km ref offset)").join("; "));
   } finally {
