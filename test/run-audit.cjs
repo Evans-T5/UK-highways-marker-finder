@@ -64,7 +64,7 @@ const port = 8765;
       checked: report.checked,
       dataLoad: report.dataLoad,
       targetResults: report.results.filter(r =>
-        /^(M1 J19|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
+        /^(M1 J19|M6 J5|M6 J6|M6 J7|M8 J1|M27 J3|M40 J9|M58 J6)$/.test(r.label)
       )
     }, null, 2));
 
