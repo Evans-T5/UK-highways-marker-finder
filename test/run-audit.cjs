@@ -74,12 +74,19 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 66) {
-      throw new Error("Expected 66 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 67) {
+      throw new Error("Expected 67 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
         " failed and " + report.checked + " needing review.");
+    }
+    const safeRejection = report.results.find(item => item.label === "M74 J1");
+    if (report.safeRejected !== 1 || !safeRejection || safeRejection.outcome !== "SAFE REJECTION" ||
+        !safeRejection.details.includes("Kingston") ||
+        !safeRejection.details.includes("No junction has been selected") ||
+        !safeRejection.details.includes("no M74 A/B marker post")) {
+      throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
     }
     const requiredMatches = [
       "M25 J1A", "M25 J1B", "M1 J19", "M6 J6 — Spaghetti Junction",
