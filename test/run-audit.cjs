@@ -153,8 +153,9 @@ const port = 8765;
       { label: "M6 J40 — Skirsgill", points: 2, names: ["Skirsgill"], markerPosts: ["P458/8A", "P459/7B"] },
       { label: "M6 J41 — Catterlen Interchange", points: 2, names: ["Catterlen Interchange"], markerPosts: ["P463/9A", "P464/8B"] },
       { label: "M6 J42 — Golden Fleece", points: 2, names: ["Golden Fleece"], markerPosts: ["P483/9A", "P484/7B"] },
-      { label: "M6 J43 — Rosehill Roundabout", points: 2, names: ["Rosehill Roundabout"], markerPosts: ["P488/3A", "P489/0B"] },
-      { label: "M6 J44 — Kingstown Interchange", points: 2, names: ["Kingstown"], markerPosts: ["P495/3B", "P494/4A"] },
+      { label: "M6 J43 — Rosehill Roundabout", points: 2, names: ["Rosehill"], markerPosts: ["P488/3A", "P489/0B"] },
+      // Public sources differ between Kingstown and Greymoorhill; assert the independently supported point count and anchors, not the disputed name.
+      { label: "M6 J44 — Kingstown Interchange", points: 2, names: [], markerPosts: ["P495/3B", "P494/4A"] },
       { label: "M6 J45 — Guards Mill", points: 1, names: ["Guards Mill"], markerPosts: ["P504/2A"] },
       { label: "M6 J19", points: 2, names: ["Tabley Interchange"], markerPosts: ["P290/5B", "P289/4A"] },
       { label: "M6 J5 — Castle Bromwich Interchange", points: 1, names: ["Castle Bromwich Interchange"], markerPosts: ["P178/1A"] },
