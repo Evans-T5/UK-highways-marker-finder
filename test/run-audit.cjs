@@ -74,8 +74,8 @@ const port = 8765;
     if (!report.dataLoad?.csv?.includes("89,520 marker posts loaded automatically")) {
       throw new Error("Marker-post database did not report the expected 89,520 records.");
     }
-    if (report.testCount !== 107) {
-      throw new Error("Expected 107 audit checks; actual: " + report.testCount);
+    if (report.testCount !== 111) {
+      throw new Error("Expected 111 audit checks; actual: " + report.testCount);
     }
     if (report.failed !== 0 || report.checked !== 0) {
       throw new Error("Audit has unresolved results: " + report.failed +
@@ -89,7 +89,7 @@ const port = 8765;
       throw new Error("M74 J1 must remain unselected until independent M74 mainline evidence is available.");
     }
     const requiredMatches = [
-      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19", "M6 J20 — Lymm Interchange", "M6 J21 — Woolston Interchange", "M6 J22 — Winwick Interchange", "M6 J23 — Haydock Island", "M6 J24 — Ashton Interchange", "M6 J25 — Bryn Interchange", "M6 J26 — Orrell Interchange", "M6 J27 — Shevington Interchange", "M6 J28 — Leyland Interchange", "M6 J29 — Bamber Bridge Interchange", "M6 J30 — Blacow Bridge", "M6 J31 — Samlesbury Interchange", "M6 J31A — Haighton Interchange", "M6 J32 — Broughton Interchange", "M6 J33 — Hampson Green Interchange", "M6 J34 — Lune Valley / Halton (source name varies)", "M6 J35 — Carnforth Interchange", "M6 J36 — Crooklands Interchange", "M6 J37 — Killington Interchange", "M6 J38 — Tebay", "M6 J39 — Shap / Hardendale Interchange", "M6 J40 — Skirsgill", "M6 J41 — Catterlen Interchange", "M6 J42 — Golden Fleece", "M6 J43 — Rosehill Roundabout", "M6 J44 — Kingstown Interchange", "M6 J45 — Guards Mill",
+      "M25 J1A", "M25 J1B", "M1 J19", "M6 J5 — Castle Bromwich Interchange", "M6 J6 — Spaghetti Junction", "M6 J7 — Great Barr Interchange", "M6 J8 — Ray Hall Interchange", "M6 J9 — Wednesbury Interchange", "M6 J10", "M6 J10A — Essington Interchange", "M6 J11 — Laney Green Interchange", "M6 J11A — Saredon", "M6 J12 — Gailey Interchange", "M6 J13 — Dunston Interchange", "M6 J14 — Creswell Interchange", "M6 J15", "M6 J16 — Barthomley Interchange", "M6 J17 — Sandbach", "M6 J18 — Middlewich Interchange", "M6 J19", "M6 J20 — Lymm Interchange", "M6 J21 — Woolston Interchange", "M6 J22 — Winwick Interchange", "M6 J23 — Haydock Island", "M6 J24 — Ashton Interchange", "M6 J25 — Bryn Interchange", "M6 J26 — Orrell Interchange", "M6 J27 — Shevington Interchange", "M6 J28 — Leyland Interchange", "M6 J29 — Bamber Bridge Interchange", "M6 J30 — Blacow Bridge", "M6 J31 — Samlesbury Interchange", "M6 J31A — Haighton Interchange", "M6 J32 — Broughton Interchange", "M6 J33 — Hampson Green Interchange", "M6 J34 — Lune Valley / Halton (source name varies)", "M6 J35 — Carnforth Interchange", "M6 J36 — Crooklands Interchange", "M6 J37 — Killington Interchange", "M6 J38 — Tebay", "M6 J39 — Shap / Hardendale Interchange", "M6 J40 — Skirsgill", "M6 J41 — Catterlen Interchange", "M6 J42 — Golden Fleece", "M6 J43 — Rosehill Roundabout", "M6 J44 — Kingstown Interchange", "M6 J45 — Guards Mill", "M6 J3 — Exhall Interchange", "M6 J3A — Coleshill Interchange (M6 Toll)", "M6 J4 — Coleshill Interchange", "M6 J4A — Water Orton Interchange",
       "M8 J1", "M9 J1A", "M27 J3", "M40 J9", "M6 J26", "M58 J6"
     ];
     for (const label of requiredMatches) {
@@ -153,6 +153,10 @@ const port = 8765;
       { label: "M6 J40 — Skirsgill", points: 2, names: ["Skirsgill"], markerPosts: ["P458/8A", "P459/7B"] },
       { label: "M6 J41 — Catterlen Interchange", points: 2, names: ["Catterlen Interchange"], markerPosts: ["P463/9A", "P464/8B"] },
       { label: "M6 J42 — Golden Fleece", points: 2, names: ["Golden Fleece"], markerPosts: ["P483/9A", "P484/7B"] },
+      { label: "M6 J3 — Exhall Interchange", points: 1, names: ["Exhall Interchange"], markerPosts: ["P156/2B"] },
+      { label: "M6 J3A — Coleshill Interchange (M6 Toll)", points: 1, names: ["Coleshill Interchange"], markerPosts: ["P168/2A"] },
+      { label: "M6 J4 — Coleshill Interchange", points: 2, names: ["Coleshill Interchange"], markerPosts: ["P169/5A", "P171/9B"] },
+      { label: "M6 J4A — Water Orton Interchange", points: 1, names: ["Water Orton Interchange"], markerPosts: ["P175/4B"] },
       { label: "M6 J43 — Rosehill Roundabout", points: 2, names: ["Rosehill Roundabout"], markerPosts: ["P488/3A", "P489/0B"] },
       { label: "M6 J44 — Kingstown Interchange", points: 2, names: ["Kingstown Interchange"], markerPosts: ["P495/3B", "P494/4A"] },
       { label: "M6 J45 — Guards Mill", points: 1, names: ["Guards Mill"], markerPosts: ["P504/2A"] },
