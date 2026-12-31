@@ -616,14 +616,14 @@
         const tags = j.tags || {};
         const assignedRoad = normalise(
           tags.motorway || tags["motorway:ref"] || tags.route ||
-          junctionRouteOverrides[tags["@id"]] || ""
+          junctionRouteOverrides[tags["@id"] || j.osmId] || ""
         );
         if (assignedRoad && assignedRoad !== road) return false;
 
         // These four junction nodes have A1-coded gazetteer anchors because
         // the A1(M) is recorded as DD=A1 in this section. They are valid only
         // for A1/A1M junction searches, never for a nearby route such as A14.
-        const markerPostRoadOverride = junctionMarkerPostRoadOverrides[tags["@id"]];
+        const markerPostRoadOverride = junctionMarkerPostRoadOverrides[tags["@id"] || j.osmId];
         if (markerPostRoadOverride && road !== "A1" && road !== "A1M") return false;
 
         const referenceFields = [
@@ -659,7 +659,7 @@
         let nearestSlipPostDistance = Infinity;
 
         const markerPostRoad = normalise(
-          junctionMarkerPostRoadOverrides[(junction.tags || {})["@id"]] || road
+          junctionMarkerPostRoadOverrides[(junction.tags || {})["@id"] || junction.osmId] || road
         );
         markerPosts.forEach(function (post) {
           if (normalise(post.road) !== markerPostRoad) return;
