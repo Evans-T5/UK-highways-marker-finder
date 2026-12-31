@@ -431,7 +431,11 @@
         const nearestLat = Math.max(bounds.minLat, Math.min(lat, bounds.maxLat));
         const nearestLon = Math.max(bounds.minLon, Math.min(lon, bounds.maxLon));
         const latGap = (lat - nearestLat) * 110540;
-        const lonGap = (lon - nearestLon) * 111320 * Math.cos(lat * Math.PI / 180);
+        // Use the smallest longitude scale across the query and line bounds,
+        // so the prefilter cannot overstate separation at different latitudes.
+        const maxAbsLatitude = Math.max(Math.abs(lat), Math.abs(bounds.minLat), Math.abs(bounds.maxLat));
+        const lonScale = 111320 * Math.cos(maxAbsLatitude * Math.PI / 180);
+        const lonGap = (lon - nearestLon) * lonScale;
         if (Math.hypot(latGap, lonGap) > maxDistance) return Infinity;
       }
 
