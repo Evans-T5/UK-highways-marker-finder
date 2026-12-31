@@ -48,7 +48,7 @@ function assert(condition, message) {
       document.querySelector("#geoMessage")?.textContent.includes("loaded automatically from 27 of 27 files.")
     , { timeout: 120000 });
     const automaticGeoMessage = await page.locator("#geoMessage").textContent();
-    const automaticGeoCounts = automaticGeoMessage.match(/([\\d,]+) junctions and ([\\d,]+) slip-road sections loaded automatically from 27 of 27 files\\./);
+    const automaticGeoCounts = automaticGeoMessage.match(/([\d,]+) junctions and ([\d,]+) slip-road sections loaded automatically from 27 of 27 files\./);
     assert(automaticGeoCounts, "The 27 repository junction/slip-road files did not all load automatically: " + automaticGeoMessage);
     assert(Number(automaticGeoCounts[1].replace(/,/g, "")) > 0,
       "Automatic GeoJSON loading did not produce junction points.");
