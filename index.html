@@ -160,6 +160,7 @@
 
     let selectedMarker = null;
     let markerLoadVersion = 0;
+    let geoLoadVersion = 0;
 
     const csvUrl = "./Gazetteer_All_Mposts_with_GPS.csv";
 
@@ -253,6 +254,7 @@
     // --------------------------------------------------
 
     geojsonFiles.addEventListener("change", async function () {
+      const loadVersion = ++geoLoadVersion;
       const files = Array.from(this.files);
 
       if (!files.length) return;
@@ -795,8 +797,166 @@
       });
     }
 
-    // Load the repository marker database automatically; manual CSV upload remains available.
+
+    // --------------------------------------------------
+    // AUTOMATIC JUNCTION AND SLIP-ROAD DATABASE LOADING
+    // --------------------------------------------------
+
+    // This is the same 27 regional GeoJSON files used by the test app.
+    // Test-only approximate junction candidates and separate test mainline
+    // datasets are deliberately excluded from the production root app.
+    const geojsonFileNames = [
+      "Berkshire & oxfordshire sliproads export (1).geojson",
+      "Camebridge & Bedfordshire slip roads export (1).geojson",
+      "East Anglia export (1).geojson",
+      "East Midlands slip roads export (1).geojson",
+      "Essex slip roads export (1).geojson",
+      "Kent & east Sussex export (1).geojson",
+      "Kent essex export (1).geojson",
+      "London export (1) - Copy.geojson",
+      "London export (1).geojson",
+      "Midlands export (1).geojson",
+      "Norfolk & suffolk slip roads export (1).geojson",
+      "North & south wales slip roads export (1).geojson",
+      "Northeast slip roads export (1).geojson",
+      "Northwest export (1).geojson",
+      "Scotland central belt slip roads .geojson",
+      "Scotland export (1).geojson",
+      "Scotland north slip roads export (1).geojson",
+      "Scotland south slip roads export (1).geojson",
+      "South east junctions export (1).geojson",
+      "South east sliproads export (1).geojson",
+      "South west export (1).geojson",
+      "Surry slip roads export (1).geojson",
+      "Wales export (1).geojson",
+      "West midlands slip roads export (1).geojson",
+      "West sussex and hampshire slip roads export (1).geojson",
+      "Yorkshire northeast export (1).geojson",
+      "Yorkshire slip roads export (1).geojson"
+    ];
+
+    function processAutomaticGeoJSON(data, targetJunctions, targetSlipRoads, junctionKeys, slipKeys) {
+      const features = data.type === "FeatureCollection" ? data.features : [data];
+      const linkTypes = ["motorway_link", "trunk_link", "primary_link", "secondary_link"];
+
+      features.forEach(function (feature) {
+        if (!feature || !feature.geometry) return;
+        const props = feature.properties || {};
+        const highway = String(props.highway || "").toLowerCase();
+        const geometry = feature.geometry;
+
+        if (geometry.type === "Point" &&
+            (highway === "motorway_junction" || props.junction !== undefined)) {
+          const coordinates = geometry.coordinates || [];
+          const lon = Number(coordinates[0]);
+          const lat = Number(coordinates[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          if (lat < 49 || lat > 61 || lon < -9 || lon > 3) return;
+          const key = lat.toFixed(6) + "," + lon.toFixed(6);
+          if (!junctionKeys.has(key)) {
+            junctionKeys.add(key);
+            targetJunctions.push({
+              lat: lat,
+              lon: lon,
+              name: props.name || props.ref || "Unnamed junction",
+              ref: props.ref || "",
+              highway: highway
+            });
+          }
+        }
+
+        if (linkTypes.includes(highway) &&
+            (geometry.type === "LineString" || geometry.type === "MultiLineString")) {
+          const paths = geometry.type === "LineString" ? [geometry.coordinates] : geometry.coordinates;
+          paths.forEach(function (path) {
+            if (!Array.isArray(path) || path.length < 2) return;
+            const key = JSON.stringify(path);
+            if (slipKeys.has(key)) return;
+            slipKeys.add(key);
+            targetSlipRoads.push({
+              coordinates: path,
+              highway: highway,
+              name: props.name || "",
+              ref: props.ref || ""
+            });
+          });
+        }
+      });
+    }
+
+    function drawAllJunctions() {
+      junctionLayer.clearLayers();
+      junctions.forEach(function (j) {
+        L.circleMarker([j.lat, j.lon], {
+          radius: 4,
+          color: "#d71920",
+          fillColor: "#d71920",
+          fillOpacity: 0.8
+        })
+        .bindPopup(j.name + (j.ref ? " (" + j.ref + ")" : ""))
+        .addTo(junctionLayer);
+      });
+    }
+
+    async function autoLoadGeoJSONFiles() {
+      const loadVersion = ++geoLoadVersion;
+      const loadedJunctions = [];
+      const loadedSlipRoads = [];
+      const junctionKeys = new Set();
+      const slipKeys = new Set();
+      const failedFiles = [];
+
+      document.getElementById("geoMessage").textContent =
+        "Loading junction and slip-road databases automatically...";
+
+      // Load three files at a time to keep network and memory use manageable.
+      for (let i = 0; i < geojsonFileNames.length; i += 3) {
+        const batch = geojsonFileNames.slice(i, i + 3);
+        await Promise.all(batch.map(async function (fileName) {
+          try {
+            const response = await fetch("./" + encodeURIComponent(fileName));
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            const data = await response.json();
+            processAutomaticGeoJSON(data, loadedJunctions, loadedSlipRoads, junctionKeys, slipKeys);
+          } catch (error) {
+            console.error("Could not load " + fileName, error);
+            failedFiles.push(fileName);
+          }
+        }));
+
+        if (loadVersion !== geoLoadVersion) return;
+        const completed = Math.min(i + batch.length, geojsonFileNames.length) - failedFiles.length;
+        document.getElementById("geoMessage").textContent =
+          "Loading junction and slip-road data: " + completed + " of " +
+          geojsonFileNames.length + " files loaded...";
+      }
+
+      // A manual upload that began after this automatic request always wins.
+      if (loadVersion !== geoLoadVersion) return;
+
+      junctions = loadedJunctions;
+      slipRoads = loadedSlipRoads;
+      drawAllJunctions();
+
+      document.getElementById("geoMessage").textContent =
+        junctions.length.toLocaleString() + " junctions and " +
+        slipRoads.length.toLocaleString() + " slip-road sections loaded automatically from " +
+        (geojsonFileNames.length - failedFiles.length) + " of " +
+        geojsonFileNames.length + " files.";
+
+      if (failedFiles.length) {
+        document.getElementById("geoMessage").textContent +=
+          " " + failedFiles.length + " file(s) could not be loaded; manual GeoJSON upload remains available.";
+        setStatus("Some automatic junction files were unavailable. Manual GeoJSON upload is still available.");
+      } else {
+        setStatus("Marker-post, junction and slip-road databases ready.");
+      }
+    }
+
+    // Load the repository marker and regional junction databases automatically.
+    // Manual CSV and GeoJSON uploads remain available and take priority.
     autoLoadMarkerCSV();
+    autoLoadGeoJSONFiles();
 
   </script>
 </body>
