@@ -46,7 +46,7 @@ function assert(condition, message) {
     );
     await page.waitForFunction(() =>
       document.querySelector("#geoMessage")?.textContent.includes("loaded automatically from 27 of 27 files.")
-    , { timeout: 120000 });
+    , null, { timeout: 120000 });
     const automaticGeoMessage = await page.locator("#geoMessage").textContent();
     const automaticGeoCounts = automaticGeoMessage.match(/([\d,]+) junctions and ([\d,]+) slip-road sections loaded automatically from 27 of 27 files\./);
     assert(automaticGeoCounts, "The 27 repository junction/slip-road files did not all load automatically: " + automaticGeoMessage);
