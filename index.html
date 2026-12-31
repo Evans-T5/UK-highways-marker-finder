@@ -159,6 +159,9 @@
     let slipRoads = [];
 
     let selectedMarker = null;
+    let markerLoadVersion = 0;
+
+    const csvUrl = "./Gazetteer_All_Mposts_with_GPS.csv";
 
     const csvFile = document.getElementById("csvFile");
     const geojsonFiles = document.getElementById("geojsonFiles");
@@ -199,6 +202,7 @@
     // --------------------------------------------------
 
     csvFile.addEventListener("change", function () {
+      const loadVersion = ++markerLoadVersion;
       const file = this.files[0];
       if (!file) return;
 
@@ -209,6 +213,7 @@
         skipEmptyLines: true,
 
         complete: function (result) {
+          if (loadVersion !== markerLoadVersion) return;
           markerPosts = [];
 
           result.data.forEach(function (row) {
@@ -733,6 +738,65 @@
         }
       );
     });
+
+
+    // --------------------------------------------------
+    // AUTOMATIC MARKER-POST DATABASE LOADING
+    // --------------------------------------------------
+
+    function autoLoadMarkerCSV() {
+      const loadVersion = ++markerLoadVersion;
+      document.getElementById("csvMessage").textContent =
+        "Loading marker-post database automatically...";
+
+      Papa.parse(csvUrl, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+
+        complete: function (result) {
+          // A manual upload started later always takes priority.
+          if (loadVersion !== markerLoadVersion) return;
+
+          markerPosts = [];
+          result.data.forEach(function (row) {
+            const lat = Number(getField(row, "Latitude"));
+            const lon = Number(getField(row, "Longitude"));
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+            if (lat < 49 || lat > 61 || lon < -9 || lon > 3) return;
+
+            const bd = getField(row, "BD");
+            const userFormat = getField(row, "UserFormat");
+
+            markerPosts.push({
+              reference: String(bd || userFormat || "").trim(),
+              road: String(getField(row, "DD") || "").trim(),
+              lat: lat,
+              lon: lon,
+              original: row
+            });
+          });
+
+          document.getElementById("csvMessage").textContent =
+            markerPosts.length.toLocaleString() +
+            " marker posts loaded automatically.";
+
+          setStatus("Marker-post database ready.");
+        },
+
+        error: function (error) {
+          if (loadVersion !== markerLoadVersion) return;
+          document.getElementById("csvMessage").textContent =
+            "Automatic database loading failed: " + error.message +
+            " You can still load a CSV file manually.";
+          setStatus("Automatic marker database unavailable. Manual CSV upload is still available.");
+        }
+      });
+    }
+
+    // Load the repository marker database automatically; manual CSV upload remains available.
+    autoLoadMarkerCSV();
 
   </script>
 </body>
