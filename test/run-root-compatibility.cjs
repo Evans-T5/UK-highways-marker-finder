@@ -169,9 +169,9 @@ function assert(condition, message) {
     await page.locator("#markerSearch").fill("M6 J99");
     await page.locator("#searchButton").click();
     const unsupportedJunctionResult = await page.locator("#results").textContent();
-    assert(unsupportedJunctionResult.includes("No independent mainline evidence"),
+    assert(unsupportedJunctionResult.includes("none met the independent mainline confirmation thresholds"),
       "M6 J99 must fail closed without an independent mainline anchor.");
-    assert(unsupportedJunctionResult.includes("not selected"),
+    assert(unsupportedJunctionResult.includes("No junction has been selected."),
       "An unsupported junction candidate must remain unselected.");
 
     // A narrower exact road search must still isolate the correct record.
