@@ -95,6 +95,7 @@
     <h3>2. Load junction and slip-road files</h3>
     <input type="file" id="geojsonFiles" accept=".geojson,.json" multiple>
     <div id="geoMessage">No junction files loaded.</div>
+    <div id="mainlineMessage">No verified mainline geometry loaded.</div>
   </div>
 
   <div class="panel">
@@ -157,6 +158,7 @@
     let markerPosts = [];
     let junctions = [];
     let slipRoads = [];
+    let mainlineRoads = [];
 
     let selectedMarker = null;
     let markerLoadVersion = 0;
@@ -953,10 +955,90 @@
       }
     }
 
+
+    // --------------------------------------------------
+    // VERIFIED MAINLINE GEOMETRY SOURCES
+    // --------------------------------------------------
+
+    // These are separate from junction/slip-road data and are never treated
+    // as ramps. Only the explicitly reviewed route refs for each source file
+    // are accepted. Approximate test-only junction candidates are excluded.
+    async function autoLoadMainlineGeoJSONFiles() {
+      const sources = [
+        {
+          file: "M25_A282_mainline.geojson",
+          accepts: function (highway, ref) {
+            return (highway === "motorway" && ref === "M25") ||
+                   (highway === "trunk" && ref === "A282");
+          }
+        },
+        {
+          file: "scotland-m8-m9-mainline.geojson",
+          accepts: function (highway, ref) {
+            return highway === "motorway" && (ref === "M8" || ref === "M9");
+          }
+        }
+      ];
+
+      const loaded = [];
+      const failed = [];
+
+      await Promise.all(sources.map(async function (source) {
+        try {
+          const response = await fetch("./" + encodeURIComponent(source.file));
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          const features = data.type === "FeatureCollection" ? data.features : [data];
+
+          features.forEach(function (feature) {
+            if (!feature || !feature.geometry) return;
+            const props = feature.properties || {};
+            const highway = String(props.highway || "").toLowerCase();
+            const ref = normalise(props.ref);
+            const geometry = feature.geometry;
+
+            if (!source.accepts(highway, ref)) return;
+            if (geometry.type !== "LineString" && geometry.type !== "MultiLineString") return;
+
+            const paths = geometry.type === "LineString"
+              ? [geometry.coordinates]
+              : geometry.coordinates;
+
+            paths.forEach(function (coordinates) {
+              if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+              loaded.push({
+                coordinates: coordinates,
+                highway: highway,
+                name: props.name || "",
+                ref: ref,
+                source: source.file,
+                tags: Object.assign({}, props)
+              });
+            });
+          });
+        } catch (error) {
+          console.error("Could not load verified mainline data " + source.file, error);
+          failed.push(source.file);
+        }
+      }));
+
+      mainlineRoads = loaded;
+      document.getElementById("mainlineMessage").textContent =
+        mainlineRoads.length.toLocaleString() +
+        " verified mainline sections loaded automatically from " +
+        (sources.length - failed.length) + " of " + sources.length + " files.";
+
+      if (failed.length) {
+        document.getElementById("mainlineMessage").textContent +=
+          " Unavailable: " + failed.join(", ") + ". Mainline-based confirmation is unavailable for affected routes.";
+      }
+    }
+
     // Load the repository marker and regional junction databases automatically.
     // Manual CSV and GeoJSON uploads remain available and take priority.
     autoLoadMarkerCSV();
     autoLoadGeoJSONFiles();
+    autoLoadMainlineGeoJSONFiles();
 
   </script>
 </body>

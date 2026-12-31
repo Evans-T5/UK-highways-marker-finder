@@ -47,6 +47,14 @@ function assert(condition, message) {
     await page.waitForFunction(() =>
       document.querySelector("#geoMessage")?.textContent.includes("loaded automatically from 27 of 27 files.")
     , null, { timeout: 120000 });
+    await page.waitForFunction(() =>
+      document.querySelector("#mainlineMessage")?.textContent.includes("loaded automatically from 2 of 2 files.")
+    , null, { timeout: 120000 });
+    const mainlineMessage = await page.locator("#mainlineMessage").textContent();
+    const mainlineCount = mainlineMessage.match(/([\d,]+) verified mainline sections loaded automatically from 2 of 2 files\./);
+    assert(mainlineCount && Number(mainlineCount[1].replace(/,/g, "")) === 688,
+      "The curated M25/A282 and Scottish M8/M9 mainline datasets did not load as expected: " + mainlineMessage);
+
     const automaticGeoMessage = await page.locator("#geoMessage").textContent();
     const automaticGeoCounts = automaticGeoMessage.match(/([\d,]+) junctions and ([\d,]+) slip-road sections loaded automatically from 27 of 27 files\./);
     assert(automaticGeoCounts, "The 27 repository junction/slip-road files did not all load automatically: " + automaticGeoMessage);
