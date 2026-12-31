@@ -24,6 +24,8 @@ assert(rootHtml.includes("bounds: getLineBounds(coordinates)"),
   "Verified mainline sections must store their bounds for fast proximity rejection.");
 assert(rootHtml.includes("distanceToLine(lat, lon, coordinates, bounds, maxDistance)"),
   "Line-distance helper must support bounded exact-distance checks.");
+assert(rootHtml.includes("Math.max(Math.abs(lat), Math.abs(bounds.minLat), Math.abs(bounds.maxLat))"),
+  "Longitude prefilter must use a conservative scale across the full line latitude range.");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
