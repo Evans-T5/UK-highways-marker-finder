@@ -18,6 +18,12 @@ assert(rootHtml.includes('junctionTag: props["junction:ref"] || ""'),
   "Junction parser must retain the explicit junction:ref value.");
 assert(rootHtml.includes('destinationRef: props["destination:ref"] || ""'),
   "Slip-road parser must retain destination:ref for diagnostic route attribution.");
+assert(rootHtml.includes("function getLineBounds(coordinates)"),
+  "Root app must calculate bounds for verified mainline sections.");
+assert(rootHtml.includes("bounds: getLineBounds(coordinates)"),
+  "Verified mainline sections must store their bounds for fast proximity rejection.");
+assert(rootHtml.includes("distanceToLine(lat, lon, coordinates, bounds, maxDistance)"),
+  "Line-distance helper must support bounded exact-distance checks.");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
