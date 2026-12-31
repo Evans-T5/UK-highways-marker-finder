@@ -98,7 +98,14 @@ function assert(condition, message) {
       type: "FeatureCollection",
       features: [{
         type: "Feature",
-        properties: { highway: "motorway_junction", ref: "J99", name: "Fixture Junction" },
+        id: "node/fixture-99",
+        properties: {
+          "@id": "node/fixture-99",
+          highway: "motorway_junction",
+          ref: "J99",
+          "junction:ref": "J99",
+          name: "Fixture Junction"
+        },
         geometry: { type: "Point", coordinates: [-2.5005, 53.5005] }
       }]
     };
@@ -145,6 +152,27 @@ function assert(condition, message) {
     const nearby = await page.locator("#nearby").textContent();
     assert(nearby.includes("Fixture Junction"), "Nearby junction information was not displayed.");
     assert(nearby.includes("slip-road sections within 150 m"), "Nearby slip-road summary was not displayed.");
+
+    // Junction lookup must share the primary search box and require independent
+    // A/B marker-post or matching mainline evidence before confirming a point.
+    await page.locator("#markerSearch").fill("M1 J99");
+    await page.locator("#roadSearch").fill("");
+    await page.locator("#searchButton").click();
+    const junctionResult = await page.locator("#results").textContent();
+    assert(junctionResult.includes("1 numbered point(s) confirmed"),
+      "M1 J99 should be confirmed by the nearby A/B mainline marker-post fixture.");
+    assert((await page.locator("#nearby").textContent()).includes("M1 J99"),
+      "Confirmed junction search did not update the nearby status.");
+
+    // The same numbered point must not be accepted for an unrelated route
+    // when neither its marker-post anchors nor mapped mainline support it.
+    await page.locator("#markerSearch").fill("M6 J99");
+    await page.locator("#searchButton").click();
+    const unsupportedJunctionResult = await page.locator("#results").textContent();
+    assert(unsupportedJunctionResult.includes("No independent mainline evidence"),
+      "M6 J99 must fail closed without an independent mainline anchor.");
+    assert(unsupportedJunctionResult.includes("not selected"),
+      "An unsupported junction candidate must remain unselected.");
 
     // A narrower exact road search must still isolate the correct record.
     await page.locator("#markerSearch").fill("P210/6A");
