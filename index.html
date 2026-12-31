@@ -411,9 +411,31 @@
       return Math.sqrt(nearestX * nearestX + nearestY * nearestY);
     }
 
-    function distanceToLine(lat, lon, coordinates) {
-      let nearest = Infinity;
+    function getLineBounds(coordinates) {
+      let minLon = Infinity, maxLon = -Infinity;
+      let minLat = Infinity, maxLat = -Infinity;
+      coordinates.forEach(function (point) {
+        minLon = Math.min(minLon, Number(point[0]));
+        maxLon = Math.max(maxLon, Number(point[0]));
+        minLat = Math.min(minLat, Number(point[1]));
+        maxLat = Math.max(maxLat, Number(point[1]));
+      });
+      return { minLon, maxLon, minLat, maxLat };
+    }
 
+    function distanceToLine(lat, lon, coordinates, bounds, maxDistance) {
+      // A conservative bounding-box prefilter avoids walking every vertex
+      // for distant mainline sections. Without a limit, legacy callers retain
+      // the original exact-distance behaviour.
+      if (bounds && Number.isFinite(maxDistance)) {
+        const nearestLat = Math.max(bounds.minLat, Math.min(lat, bounds.maxLat));
+        const nearestLon = Math.max(bounds.minLon, Math.min(lon, bounds.maxLon));
+        const latGap = (lat - nearestLat) * 110540;
+        const lonGap = (lon - nearestLon) * 111320 * Math.cos(lat * Math.PI / 180);
+        if (Math.hypot(latGap, lonGap) > maxDistance) return Infinity;
+      }
+
+      let nearest = Infinity;
       for (let i = 0; i < coordinates.length - 1; i++) {
         const distance = pointToSegmentDistance(
           lat,
@@ -421,10 +443,9 @@
           coordinates[i],
           coordinates[i + 1]
         );
-
         if (distance < nearest) nearest = distance;
+        if (nearest <= 1) break;
       }
-
       return nearest;
     }
 
@@ -1635,6 +1656,7 @@
               if (!Array.isArray(coordinates) || coordinates.length < 2) return;
               loaded.push({
                 coordinates: coordinates,
+                bounds: getLineBounds(coordinates),
                 highway: highway,
                 name: props.name || "",
                 ref: ref,
