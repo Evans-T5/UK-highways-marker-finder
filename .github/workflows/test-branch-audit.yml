@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "test/**"
+      - "index.html"
       - ".github/workflows/test-branch-audit.yml"
   push:
     branches: [scottish-mainline-diagnostics]
