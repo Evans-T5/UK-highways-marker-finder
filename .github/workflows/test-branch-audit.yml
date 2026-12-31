@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "test/**"
+      - "index.html"
       - ".github/workflows/test-branch-audit.yml"
   push:
     branches: [scottish-mainline-diagnostics]
@@ -31,6 +32,8 @@ jobs:
         run: node test/run-audit.cjs
       - name: Run app acceptance checks
         run: node test/run-app-acceptance.cjs
+      - name: Run root app compatibility baseline
+        run: node test/run-root-compatibility.cjs
       - name: Save core audit report
         if: always()
         uses: actions/upload-artifact@v4

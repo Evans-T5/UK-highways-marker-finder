@@ -1,0 +1,128 @@
+const { chromium } = require("playwright");
+const { spawn } = require("child_process");
+const http = require("http");
+const path = require("path");
+
+const root = path.resolve(__dirname, "..");
+const port = 8767;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+(async () => {
+  const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], {
+    cwd: root,
+    stdio: "ignore"
+  });
+  let browser;
+  try {
+    await new Promise((resolve, reject) => {
+      const started = Date.now();
+      const check = () => {
+        if (server.exitCode !== null) return reject(new Error("Local web server exited."));
+        const req = http.get("http://127.0.0.1:" + port + "/", res => {
+          res.resume();
+          resolve();
+        });
+        req.on("error", () => {
+          if (Date.now() - started > 15000) reject(new Error("Local web server did not start."));
+          else setTimeout(check, 250);
+        });
+      };
+      check();
+    });
+
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(30000);
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+
+    await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "load" });
+
+    const csv = [
+      "UserFormat,BD,DD,Latitude,Longitude",
+      "210/5A,P210/5A,M1,53.500000,-2.500000",
+      "210/5B,P210/5B,M1,53.500100,-2.500100",
+      "210/6A,P210/6A,M6,53.510000,-2.510000"
+    ].join("\n");
+
+    await page.locator("#csvFile").setInputFiles({
+      name: "root-compatibility-fixture.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv)
+    });
+    await page.waitForFunction(() =>
+      document.querySelector("#csvMessage")?.textContent.includes("3 marker posts loaded.")
+    );
+
+    const junction = {
+      type: "FeatureCollection",
+      features: [{
+        type: "Feature",
+        properties: { highway: "motorway_junction", ref: "J99", name: "Fixture Junction" },
+        geometry: { type: "Point", coordinates: [-2.5005, 53.5005] }
+      }]
+    };
+    const slip = {
+      type: "FeatureCollection",
+      features: [{
+        type: "Feature",
+        properties: { highway: "motorway_link", name: "Fixture Slip Road" },
+        geometry: { type: "LineString", coordinates: [[-2.5000, 53.5000], [-2.4990, 53.5010]] }
+      }]
+    };
+
+    await page.locator("#geojsonFiles").setInputFiles([
+      { name: "fixture-junction.geojson", mimeType: "application/geo+json", buffer: Buffer.from(JSON.stringify(junction)) },
+      { name: "fixture-slip.geojson", mimeType: "application/geo+json", buffer: Buffer.from(JSON.stringify(slip)) }
+    ]);
+    await page.waitForFunction(() =>
+      document.querySelector("#geoMessage")?.textContent.includes("1 junctions and 1 slip-road sections loaded from 2 files.")
+    );
+
+    // Preserve the root app's substring reference and road-search behavior.
+    await page.locator("#markerSearch").fill("210/5");
+    await page.locator("#roadSearch").fill("M");
+    await page.locator("#searchButton").click();
+
+    const results = page.locator("#results .result");
+    await results.first().waitFor();
+    assert(await results.count() === 2, "Partial reference 210/5 plus partial road M should return two posts.");
+    const resultText = (await results.allTextContents()).join(" ");
+    assert(resultText.includes("P210/5A") && resultText.includes("P210/5B"),
+      "The partial search did not return both fixture carriageway posts.");
+
+    const links = page.locator("#results a");
+    assert(await links.count() === 2, "Each result should retain its Google Maps directions link.");
+    const href = await links.first().getAttribute("href");
+    assert(href.startsWith("https://www.google.com/maps/dir/?api=1&destination="),
+      "A marker result has an unexpected directions URL.");
+
+    // Selecting a marker must retain nearby junction and slip-road information.
+    await results.first().click();
+    await page.waitForFunction(() =>
+      document.querySelector("#nearby")?.textContent.includes("Fixture Junction")
+    );
+    const nearby = await page.locator("#nearby").textContent();
+    assert(nearby.includes("Fixture Junction"), "Nearby junction information was not displayed.");
+    assert(nearby.includes("slip-road sections within 150 m"), "Nearby slip-road summary was not displayed.");
+
+    // A narrower exact road search must still isolate the correct record.
+    await page.locator("#markerSearch").fill("P210/6A");
+    await page.locator("#roadSearch").fill("M6");
+    await page.locator("#searchButton").click();
+    assert(await page.locator("#results .result").count() === 1,
+      "Exact marker and road search should return one record.");
+
+    assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
+    console.log("ROOT APP COMPATIBILITY PASSED: custom CSV upload, multiple GeoJSON uploads, partial reference and road search, marker selection, nearby map data and directions links.");
+  } finally {
+    if (browser) await browser.close();
+    server.kill("SIGTERM");
+  }
+})().catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});
