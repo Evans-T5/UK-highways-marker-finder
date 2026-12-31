@@ -311,7 +311,10 @@
                   lon: lon,
                   name: props.name || props.ref || "Unnamed junction",
                   ref: props.ref || "",
-                  highway: highway
+                  highway: highway,
+                  osmId: feature.id || props["@id"] || "",
+                  junctionTag: props["junction:ref"] || "",
+                  tags: Object.assign({}, props)
                 });
               }
             }
@@ -337,7 +340,10 @@
                     coordinates: path,
                     highway: highway,
                     name: props.name || "",
-                    ref: props.ref || ""
+                    ref: props.ref || "",
+                    osmId: feature.id || props["@id"] || "",
+                    destinationRef: props["destination:ref"] || "",
+                    tags: Object.assign({}, props)
                   });
                 }
               });
@@ -862,7 +868,10 @@
               lon: lon,
               name: props.name || props.ref || "Unnamed junction",
               ref: props.ref || "",
-              highway: highway
+              highway: highway,
+              osmId: feature.id || props["@id"] || "",
+              junctionTag: props["junction:ref"] || "",
+              tags: Object.assign({}, props)
             });
           }
         }
@@ -879,7 +888,10 @@
               coordinates: path,
               highway: highway,
               name: props.name || "",
-              ref: props.ref || ""
+              ref: props.ref || "",
+              osmId: feature.id || props["@id"] || "",
+              destinationRef: props["destination:ref"] || "",
+              tags: Object.assign({}, props)
             });
           });
         }
