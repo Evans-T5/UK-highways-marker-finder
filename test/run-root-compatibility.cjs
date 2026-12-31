@@ -44,6 +44,16 @@ function assert(condition, message) {
     await page.waitForFunction(() =>
       document.querySelector("#csvMessage")?.textContent.includes("marker posts loaded automatically.")
     );
+    await page.waitForFunction(() =>
+      document.querySelector("#geoMessage")?.textContent.includes("loaded automatically from 27 of 27 files.")
+    , { timeout: 120000 });
+    const automaticGeoMessage = await page.locator("#geoMessage").textContent();
+    const automaticGeoCounts = automaticGeoMessage.match(/([\\d,]+) junctions and ([\\d,]+) slip-road sections loaded automatically from 27 of 27 files\\./);
+    assert(automaticGeoCounts, "The 27 repository junction/slip-road files did not all load automatically: " + automaticGeoMessage);
+    assert(Number(automaticGeoCounts[1].replace(/,/g, "")) > 0,
+      "Automatic GeoJSON loading did not produce junction points.");
+    assert(Number(automaticGeoCounts[2].replace(/,/g, "")) > 0,
+      "Automatic GeoJSON loading did not produce slip-road sections.");
     assert(await page.locator("#csvMessage").textContent().then(text => /89,520 marker posts loaded automatically\./.test(text)),
       "The repository marker-post database did not load automatically.");
 
@@ -123,7 +133,7 @@ function assert(condition, message) {
       "Exact marker and road search should return one record.");
 
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
-    console.log("ROOT APP COMPATIBILITY PASSED: automatic repository CSV loading, manual CSV override, multiple GeoJSON uploads, partial reference and road search, marker selection, nearby map data and directions links.");
+    console.log("ROOT APP COMPATIBILITY PASSED: automatic repository CSV and 27 regional GeoJSON files, manual CSV/GeoJSON overrides, multiple GeoJSON uploads, partial reference and road search, marker selection, nearby map data and directions links.");
   } finally {
     if (browser) await browser.close();
     server.kill("SIGTERM");
