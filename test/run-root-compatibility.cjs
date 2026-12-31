@@ -51,7 +51,7 @@ function assert(condition, message) {
       document.querySelector("#mainlineMessage")?.textContent.includes("loaded automatically from 2 of 2 files.")
     , null, { timeout: 120000 });
     const mainlineMessage = await page.locator("#mainlineMessage").textContent();
-    const mainlineCount = mainlineMessage.match(/([\\d,]+) verified mainline sections loaded automatically from 2 of 2 files\\./);
+    const mainlineCount = mainlineMessage.match(/([\d,]+) verified mainline sections loaded automatically from 2 of 2 files\./);
     assert(mainlineCount && Number(mainlineCount[1].replace(/,/g, "")) === 688,
       "The curated M25/A282 and Scottish M8/M9 mainline datasets did not load as expected: " + mainlineMessage);
 
