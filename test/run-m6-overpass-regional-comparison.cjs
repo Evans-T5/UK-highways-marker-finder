@@ -132,8 +132,9 @@ function featureId(feature, file, index) {
 (async () => {
   assert(expectedIds.length === 92 && new Set(expectedIds).size === 92,
     "The frozen Overpass reference list must contain exactly 92 unique OSM way IDs.");
-  const files = fs.readdirSync(root).filter(name => name.toLowerCase().endsWith(".geojson")).sort();
-  assert(files.length === 27, "Expected 27 root regional GeoJSON exports; found " + files.length);
+  const mainlineFiles = new Set(["M25_A282_mainline.geojson", "scotland-m8-m9-mainline.geojson"]);
+  const files = fs.readdirSync(root).filter(name => name.toLowerCase().endsWith(".geojson") && !mainlineFiles.has(name)).sort();
+  assert(files.length === 27, "Expected 27 root regional junction/slip-road GeoJSON exports (excluding separately catalogued mainline files); found " + files.length);
 
   const expectedSet = new Set(expectedIds);
   const foundIn = new Map();
