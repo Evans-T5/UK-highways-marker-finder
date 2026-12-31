@@ -544,19 +544,634 @@
     // SEARCH MARKER POSTS
     // --------------------------------------------------
 
+    function getMarkerPostCarriageway(post) {
+      const match = normalise(post.reference).match(/([ABJKLM])$/);
+      return match ? match[1] : "";
+    }
+
+    function tryJunctionSearch(rawSearch, rawRoadSearch) {
+      const compact = normalise(rawSearch);
+      const match = compact.match(/^([A-Z]+\d+)J(\d+[A-Z]?)$/) ||
+                    compact.match(/^J(\d+[A-Z]?)$/);
+
+      if (!match) return false;
+
+      const road = match.length === 3 ? match[1] : normalise(rawRoadSearch);
+      const junctionRef = match.length === 3 ? match[2] : match[1];
+
+      if (!road) {
+        setStatus("For a junction search, include the motorway, for example M1 J25.");
+        return true;
+      }
+
+      function containsJunctionNumber(value, allowBareNumber) {
+        const raw = String(value || "").trim().toUpperCase();
+        const compactValue = normalise(raw);
+        if (!raw) return false;
+
+        // Reference fields may contain a bare junction number (for example
+        // ref=1). Descriptive names must explicitly say J1 or Junction 1;
+        // otherwise an unrelated name such as "Dock Gate 1" can be mistaken
+        // for A14 J1.
+        if (allowBareNumber) {
+          if (compactValue === junctionRef || compactValue === "J" + junctionRef) return true;
+          return new RegExp("(^|[^A-Z0-9])J?" + junctionRef + "($|[^A-Z0-9])").test(raw);
+        }
+
+        return new RegExp("(^|[^A-Z0-9])(?:J\\s*|JUNCTION\\s+)" +
+          junctionRef + "($|[^A-Z0-9])").test(raw);
+      }
+
+      // Route-specific corrections for OSM junction nodes whose ref belongs
+      // to a crossing motorway rather than the road being searched.
+      // Kingston is M74 J1, not M8 J1 (verified against published route records).
+      const junctionRouteOverrides = {
+        // Kingston is M74 J1, not M8 J1.
+        "node/246148396": "M74",
+        "node/261058262": "M74",
+        // Orrell's ref=6 nodes are M58 J6; M6 is J26 here.
+        "node/34104448": "M58",
+        "node/34104477": "M58",
+        // Nearby ref=1 points on crossing motorways must not be attributed to M8:
+        // Provan is M80 J1; Dumbreck is M77 J1; Maryville is M73 J1.
+        "node/363410": "M80",
+        "node/378557": "M77",
+        "node/178557422": "M77",
+        "node/249449596": "M73"
+      };
+
+      // The gazetteer records these four A1(M) J52/J53 mainline marker-post
+      // anchors under DD=A1. Apply that data-code exception only to the exact
+      // OSM junction points; ordinary A1M marker-post searches remain strict.
+      const junctionMarkerPostRoadOverrides = {
+        "node/2187735350": "A1",
+        "node/2187735382": "A1",
+        "node/1572413": "A1",
+        "node/21452594": "A1"
+      };
+
+      // STAGE 1: find map points carrying the requested number AND, where
+      // route attribution is known, belonging to the requested motorway.
+      const numberedCandidates = junctions.filter(function (j) {
+        const tags = j.tags || {};
+        const assignedRoad = normalise(
+          tags.motorway || tags["motorway:ref"] || tags.route ||
+          junctionRouteOverrides[tags["@id"] || j.osmId] || ""
+        );
+        if (assignedRoad && assignedRoad !== road) return false;
+
+        // These four junction nodes have A1-coded gazetteer anchors because
+        // the A1(M) is recorded as DD=A1 in this section. They are valid only
+        // for A1/A1M junction searches, never for a nearby route such as A14.
+        const markerPostRoadOverride = junctionMarkerPostRoadOverrides[tags["@id"] || j.osmId];
+        if (markerPostRoadOverride && road !== "A1" && road !== "A1M") return false;
+
+        const referenceFields = [
+          j.ref, j.junctionTag, tags["junction:ref"], tags.ref
+        ];
+        const descriptiveFields = [
+          j.name, tags.name, tags.official_name, tags.description
+        ];
+        return referenceFields.some(value => containsJunctionNumber(value, true)) ||
+          descriptiveFields.some(value => containsJunctionNumber(value, false));
+      });
+
+      if (!numberedCandidates.length) {
+        document.getElementById("results").textContent =
+          "No junction point numbered " + junctionRef +
+          " was found in the loaded map data. " +
+          junctions.length + " junction points were checked.";
+        document.getElementById("nearby").textContent =
+          "No junction point was selected.";
+        setStatus("No numbered point found for " + road + " J" + junctionRef + ".");
+        return true;
+      }
+
+      // STAGE 2: associate numbered points with the requested motorway using
+      // the independent marker-post database, not slip-road direction/name tags.
+      // This avoids accepting every J23 point across the UK as M6 J23.
+      const MAX_MAINLINE_MARKER_POST_DISTANCE = 300;
+      const MAX_MAINLINE_DISTANCE = 100;
+      const ranked = numberedCandidates.map(function (junction) {
+        let nearestPost = null;
+        let nearestPostDistance = Infinity;
+        let nearestSlipPost = null;
+        let nearestSlipPostDistance = Infinity;
+
+        const markerPostRoad = normalise(
+          junctionMarkerPostRoadOverrides[(junction.tags || {})["@id"] || junction.osmId] || road
+        );
+        markerPosts.forEach(function (post) {
+          if (normalise(post.road) !== markerPostRoad) return;
+          const carriageway = getMarkerPostCarriageway(post);
+          const distance = distanceMetres(
+            junction.lat, junction.lon, post.lat, post.lon
+          );
+          if ((carriageway === "A" || carriageway === "B") &&
+              distance < nearestPostDistance) {
+            nearestPostDistance = distance;
+            nearestPost = post;
+          } else if (["J", "K", "L", "M"].includes(carriageway) &&
+                     distance < nearestSlipPostDistance) {
+            nearestSlipPostDistance = distance;
+            nearestSlipPost = post;
+          }
+        });
+
+        // The M25 route is designated A282 across the Dartford Crossing.
+        // Accept either exact mainline ref only for this M25/A282 pilot.
+        let nearestMainline = null;
+        let mainlineDistance = Infinity;
+        mainlineRoads.forEach(function (line) {
+          const lineRef = normalise(line.ref);
+          const belongsToRequestedRoad =
+            lineRef === road ||
+            (road === "M25" && lineRef === "A282");
+          if (!belongsToRequestedRoad) return;
+
+          const distance = distanceToLine(
+            junction.lat, junction.lon, line.coordinates,
+            line.bounds, MAX_MAINLINE_DISTANCE
+          );
+          if (distance < mainlineDistance) {
+            mainlineDistance = distance;
+            nearestMainline = line;
+          }
+        });
+
+        // Diagnostic only: record nearby motorway links whose own ref or
+        // destination:ref mentions the requested road. A slip road is NOT
+        // accepted as proof of the mainline, so this cannot change a MATCH.
+        let nearestRoadLink = null;
+        let roadLinkDistance = Infinity;
+        slipRoads.forEach(function (link) {
+          if (link.highway !== "motorway_link") return;
+          const refs = [link.ref, link.destinationRef]
+            .join(";")
+            .split(/[;()]/)
+            .map(normalise);
+          if (!refs.includes(road)) return;
+          const distance = distanceToLine(
+            junction.lat, junction.lon, link.coordinates
+          );
+          if (distance < roadLinkDistance) {
+            roadLinkDistance = distance;
+            nearestRoadLink = link;
+          }
+        });
+
+        return {
+          junction: junction,
+          nearestPost: nearestPost,
+          markerPostDistance: nearestPostDistance,
+          nearestSlipPost: nearestSlipPost,
+          slipPostDistance: nearestSlipPostDistance,
+          nearestMainline: nearestMainline,
+          mainlineDistance: mainlineDistance,
+          nearestRoadLink: nearestRoadLink,
+          roadLinkDistance: roadLinkDistance
+        };
+      }).sort(function (a, b) {
+        // Rank using A/B mainline posts or matching mainline geometry.
+        return Math.min(a.markerPostDistance, a.mainlineDistance) -
+               Math.min(b.markerPostDistance, b.mainlineDistance);
+      });
+
+      // Limit same-number points to 5 km around the strongest supported point.
+      const MAX_JUNCTION_CLUSTER_DISTANCE = 5000;
+      // Do not group candidates without independent motorway evidence.
+      const evidenceRanked = ranked.filter(function (entry) {
+        return Number.isFinite(entry.markerPostDistance) ||
+               Number.isFinite(entry.mainlineDistance);
+      });
+
+      if (!evidenceRanked.length) {
+        const diagnostic = ranked.slice().sort(function (a, b) {
+          return a.roadLinkDistance - b.roadLinkDistance;
+        }).slice(0, 15).map(function (entry, index) {
+          const j = entry.junction;
+          return (index + 1) + ". " + (j.name || "Unnamed junction") +
+            " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+            " | OSM ref=" + (j.ref || "-") +
+            " | nearest " + road + " motorway link=" +
+            (Number.isFinite(entry.roadLinkDistance)
+              ? Math.round(entry.roadLinkDistance) + "m (" +
+                (entry.nearestRoadLink.ref || entry.nearestRoadLink.destinationRef || "road link") + ")"
+              : "not found") +
+            " | mainline geometry=not loaded/matched";
+        }).join("\n");
+
+        document.getElementById("results").textContent =
+          road + " J" + junctionRef +
+          " — numbered points exist, but no " + road +
+          " A/B marker post or matching mainline geometry was found. " +
+          "No junction has been selected. Nearby motorway-link distances below are diagnostic only and are NOT used to confirm a junction.\n\n" +
+          "Candidate checks (nearest matching motorway links first; diagnostic only):\n" + diagnostic;
+        document.getElementById("nearby").textContent =
+          "No junction selected. Mainline evidence is missing; nearby motorway links are shown only as diagnostic clues.";
+        setStatus("Could not safely associate the numbered point with " + road + ".");
+        return true;
+      }
+
+      // Build separate local groups from candidates that actually meet the
+      // confirmation thresholds. A repeated junction number can occur in
+      // more than one place on the same motorway (as in parts of Scotland).
+      const confirmedCandidates = evidenceRanked.filter(function (entry) {
+        return (entry.nearestPost &&
+                entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE) ||
+               (entry.nearestMainline &&
+                entry.mainlineDistance <= MAX_MAINLINE_DISTANCE);
+      });
+      const candidateClusters = [];
+      confirmedCandidates.forEach(function (entry) {
+        let group = candidateClusters.find(function (cluster) {
+          return distanceMetres(
+            cluster[0].junction.lat, cluster[0].junction.lon,
+            entry.junction.lat, entry.junction.lon
+          ) <= MAX_JUNCTION_CLUSTER_DISTANCE;
+        });
+        if (!group) {
+          group = [];
+          candidateClusters.push(group);
+        }
+        group.push(entry);
+      });
+
+      if (!candidateClusters.length) {
+        // Preserve useful evidence when numbered OSM points exist but none
+        // meets the independent mainline thresholds. Never select these
+        // candidates; show them only as diagnostic leads for manual review.
+        const diagnostic = ranked.slice(0, 15).map(function (entry, index) {
+          const j = entry.junction;
+          const tags = j.tags || {};
+          return (index + 1) + ". " + (j.name || "Unnamed junction") +
+            " | coordinates=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+            " | OSM ref=" + (j.ref || "-") +
+            " | A/B MP=" +
+            (Number.isFinite(entry.markerPostDistance)
+              ? Math.round(entry.markerPostDistance) + "m (" + entry.nearestPost.reference + ")"
+              : "not found") +
+            " | J/K/L/M slip MP=" +
+            (Number.isFinite(entry.slipPostDistance)
+              ? Math.round(entry.slipPostDistance) + "m (" + entry.nearestSlipPost.reference + ")"
+              : "not found") +
+            " | matching mainline=" +
+            (Number.isFinite(entry.mainlineDistance)
+              ? Math.round(entry.mainlineDistance) + "m (" +
+                (entry.nearestMainline.ref || entry.nearestMainline.name || "unnamed") + ")"
+              : "not found") +
+            " | motorway-link candidate=" +
+            (Number.isFinite(entry.roadLinkDistance)
+              ? Math.round(entry.roadLinkDistance) + "m (" +
+                (entry.nearestRoadLink.ref || entry.nearestRoadLink.destinationRef || "unreferenced link") + ")"
+              : "not found");
+        }).join("\n");
+
+        document.getElementById("results").textContent =
+          road + " J" + junctionRef +
+          " — numbered points exist, but none met the independent mainline confirmation thresholds (" +
+          MAX_MAINLINE_MARKER_POST_DISTANCE + "m for an A/B marker post or " +
+          MAX_MAINLINE_DISTANCE + "m for matching mainline geometry). " +
+          "No junction has been selected.\n\n" +
+          "Diagnostic nearest candidates (not confirmed matches):\n" +
+          (diagnostic || "No numbered candidates were available to display.");
+        document.getElementById("nearby").textContent =
+          "No junction selected. These nearest candidates are diagnostic only; mainline evidence is insufficient.";
+        setStatus("Could not safely associate the numbered point with " + road + ".");
+        return true;
+      }
+
+      let selectedCluster = candidateClusters[0] || [];
+      if (candidateClusters.length > 1) {
+        // A close A/B marker post can disambiguate competing groups. If
+        // several groups remain supported only by route geometry, do not
+        // arbitrarily select the first one.
+        const markerAnchoredClusters = candidateClusters.filter(function (cluster) {
+          return cluster.some(function (entry) {
+            return entry.nearestPost &&
+                   entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE;
+          });
+        });
+        if (markerAnchoredClusters.length === 1) {
+          selectedCluster = markerAnchoredClusters[0];
+        } else {
+          // At large interchanges, a wrongly numbered OSM point can sit near
+          // another motorway's marker posts. Prefer a clearly stronger local
+          // marker-post anchor only when it is at least 10m closer and less
+          // than half the distance of the next competing group. Otherwise
+          // retain the ambiguity rather than guessing.
+          const rankedMarkerClusters = markerAnchoredClusters.map(function (cluster) {
+            return {
+              cluster: cluster,
+              distance: Math.min.apply(null, cluster
+                .filter(function (entry) {
+                  return entry.nearestPost &&
+                         entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE;
+                })
+                .map(function (entry) { return entry.markerPostDistance; }))
+            };
+          }).sort(function (a, b) { return a.distance - b.distance; });
+          if (rankedMarkerClusters.length > 1 &&
+              rankedMarkerClusters[1].distance - rankedMarkerClusters[0].distance >= 10 &&
+              rankedMarkerClusters[0].distance < rankedMarkerClusters[1].distance * 0.5) {
+            selectedCluster = rankedMarkerClusters[0].cluster;
+          } else {
+            const diagnostic = candidateClusters.map(function (cluster, index) {
+              const entry = cluster[0];
+              const j = entry.junction;
+              return (index + 1) + ". " + (j.name || "Unnamed junction") +
+                " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+                " | A/B MP=" +
+                (entry.nearestPost
+                  ? Math.round(entry.markerPostDistance) + "m"
+                  : "not found") +
+                " | mapped mainline=" +
+                (entry.nearestMainline
+                  ? Math.round(entry.mainlineDistance) + "m"
+                  : "not confirmed") +
+                " | points in group=" + cluster.length;
+            }).join("\\n");
+          document.getElementById("results").textContent =
+            road + " J" + junctionRef +
+            " — ambiguous: " + candidateClusters.length +
+            " separate candidate groups have matching motorway evidence. " +
+            "No junction has been selected; a nearby A/B marker post is needed to distinguish them.\\n\\n" +
+            "Candidate groups:\\n" + diagnostic;
+          document.getElementById("nearby").textContent =
+            "No junction selected. Multiple separated groups share this junction number; nearby motorway links remain diagnostic only.";
+          setStatus("Ambiguous junction number for " + road + " J" + junctionRef + ".");
+          return true;
+          }
+        }
+      }
+
+      const strongestCandidate = selectedCluster[0];
+      const localRanked = selectedCluster;
+
+      const confirmedEntries = localRanked.filter(function (entry) {
+        const markerPostConfirmed =
+          entry.nearestPost &&
+          entry.markerPostDistance <= MAX_MAINLINE_MARKER_POST_DISTANCE;
+        const mainlineConfirmed =
+          entry.nearestMainline &&
+          entry.mainlineDistance <= MAX_MAINLINE_DISTANCE;
+        return markerPostConfirmed || mainlineConfirmed;
+      });
+
+      if (!confirmedEntries.length) {
+        const diagnostic = localRanked.slice(0, 15).map(function (entry, index) {
+          const j = entry.junction;
+          return (index + 1) + ". " + (j.name || "Unnamed junction") +
+            " | point=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+            " | A/B MP=" +
+            (Number.isFinite(entry.markerPostDistance)
+              ? Math.round(entry.markerPostDistance) + "m (" + entry.nearestPost.reference + ")"
+              : "not found") +
+            " | J/K/L/M slip MP=" +
+            (Number.isFinite(entry.slipPostDistance)
+              ? Math.round(entry.slipPostDistance) + "m (" + entry.nearestSlipPost.reference + ")"
+              : "not found") +
+            " | nearest matching mainline=" +
+            (Number.isFinite(entry.mainlineDistance)
+              ? Math.round(entry.mainlineDistance) + "m (" +
+                (entry.nearestMainline.ref || entry.nearestMainline.name || "unnamed") + ")"
+              : "not found");
+        }).join("\n");
+
+        document.getElementById("results").textContent =
+          road + " J" + junctionRef +
+          " — numbered points were found, but none was close enough to an " +
+          road + " A/B mainline post within " + MAX_MAINLINE_MARKER_POST_DISTANCE +
+          "m or matching mainline geometry within " + MAX_MAINLINE_DISTANCE +
+          "m to confirm safely.\n\nCandidate checks:\n" +
+          diagnostic;
+        document.getElementById("nearby").textContent =
+          "No junction has been selected. The motorway could not be independently confirmed.";
+        setStatus("Could not safely associate the numbered point with " + road + ".");
+        return true;
+      }
+
+      // STAGE 3: once the interchange points are identified, collect nearby
+      // slip-road geometries without requiring their road/direction tags.
+      // They are shown as nearby candidate links, not claimed as verified ramps.
+      const MAX_NEARBY_SLIP_DISTANCE = 250;
+      const nearbyRoads = [];
+      const seenSlipFeatures = new Set();
+
+      confirmedEntries.forEach(function (entry) {
+        slipRoads.forEach(function (slip) {
+          const distance = distanceToLine(
+            entry.junction.lat, entry.junction.lon, slip.coordinates
+          );
+          if (distance > MAX_NEARBY_SLIP_DISTANCE || seenSlipFeatures.has(slip)) return;
+          seenSlipFeatures.add(slip);
+          nearbyRoads.push({
+            item: slip,
+            distance: distance,
+            junction: entry.junction
+          });
+        });
+      });
+
+      nearbyRoads.sort(function (a, b) {
+        return a.distance - b.distance;
+      });
+
+      markerLayer.clearLayers();
+      junctionLayer.clearLayers();
+      slipLayer.clearLayers();
+
+      const boundsPoints = [];
+      // The two OSM J1A nodes sit on opposite sides of the Littlebrook
+      // interchange area. Keep both as evidence points, but add a clearly
+      // labelled midpoint so the map also identifies the interchange area.
+      const littlebrookMidpoint =
+        road === "M25" && junctionRef === "1A" &&
+        confirmedEntries.length === 2 &&
+        confirmedEntries.every(function (entry) {
+          return (entry.junction.name || "").toLowerCase().includes("littlebrook");
+        })
+          ? {
+              lat: confirmedEntries.reduce(function (sum, entry) {
+                return sum + entry.junction.lat;
+              }, 0) / confirmedEntries.length,
+              lon: confirmedEntries.reduce(function (sum, entry) {
+                return sum + entry.junction.lon;
+              }, 0) / confirmedEntries.length
+            }
+          : null;
+
+      confirmedEntries.forEach(function (entry, index) {
+        const j = entry.junction;
+        boundsPoints.push([j.lat, j.lon]);
+        L.circleMarker([j.lat, j.lon], {
+          radius: littlebrookMidpoint ? 6 : 9,
+          color: littlebrookMidpoint ? "#b36b00" : "#d71920",
+          fillColor: littlebrookMidpoint ? "#f0ad4e" : "#d71920",
+          fillOpacity: 1,
+          weight: 2
+        }).bindPopup(
+          "<b>" + road + " J" + junctionRef + " — mapped point " +
+          (index + 1) + "</b><br>" + (j.name || "Junction") +
+          "<br>Nearest " + road + " A/B mainline post: " +
+          (entry.nearestPost
+            ? Math.round(entry.markerPostDistance) + "m"
+            : "not found") +
+          (entry.nearestMainline
+            ? "<br>Mapped mainline: " +
+              (entry.nearestMainline.ref || entry.nearestMainline.name || "unnamed") +
+              " (" + Math.round(entry.mainlineDistance) + "m)"
+            : "")
+        ).addTo(junctionLayer);
+      });
+
+      if (littlebrookMidpoint) {
+        boundsPoints.push([littlebrookMidpoint.lat, littlebrookMidpoint.lon]);
+        L.circleMarker([littlebrookMidpoint.lat, littlebrookMidpoint.lon], {
+          radius: 11,
+          color: "#8b0000",
+          fillColor: "#e31a1c",
+          fillOpacity: 1,
+          weight: 3
+        }).bindPopup(
+          "<b>M25 J1A — approximate Littlebrook interchange centre</b><br>" +
+          "Midpoint of the two mapped Littlebrook junction points.<br>" +
+          littlebrookMidpoint.lat.toFixed(6) + ", " +
+          littlebrookMidpoint.lon.toFixed(6) +
+          "<br>This is a map reference, not a surveyed junction coordinate."
+        ).addTo(junctionLayer);
+      }
+
+      nearbyRoads.slice(0, 100).forEach(function (entry) {
+        const latlngs = entry.item.coordinates.map(function (p) {
+          return [p[1], p[0]];
+        });
+        const linkRef = normalise(entry.item.ref);
+        const linkMatchesRoad = linkRef === road ||
+          (road === "M25" && linkRef === "A282");
+        const linkHasNoRef = !linkRef;
+        const linkColour = linkMatchesRoad ? "#168a45" :
+          (linkHasNoRef ? "#d28b00" : "#777777");
+        const linkClass = linkMatchesRoad ? "matching road reference" :
+          (linkHasNoRef ? "unclassified nearby link" : "different road reference: " + entry.item.ref);
+
+        L.polyline(latlngs, {
+          color: linkColour,
+          weight: 5
+        }).bindPopup(
+          (entry.item.name || entry.item.ref || entry.item.highway || "Unnamed link") +
+          "<br>" + Math.round(entry.distance) +
+          "m from a numbered junction point<br>" + linkClass
+        ).addTo(slipLayer);
+
+        entry.item.coordinates.forEach(function (p) {
+          boundsPoints.push([p[1], p[0]]);
+        });
+      });
+
+      if (boundsPoints.length > 1) {
+        map.fitBounds(L.latLngBounds(boundsPoints), {
+          padding: [35, 35],
+          maxZoom: 15
+        });
+      } else {
+        const j = confirmedEntries[0].junction;
+        map.setView([j.lat, j.lon], 14);
+      }
+
+      const pointDiagnostics = confirmedEntries.map(function (entry, index) {
+        const j = entry.junction;
+        const tags = j.tags || {};
+        const candidateOffset = distanceMetres(
+          strongestCandidate.junction.lat,
+          strongestCandidate.junction.lon,
+          j.lat,
+          j.lon
+        );
+        return (index + 1) + ". " + (j.name || "Unnamed junction") +
+          " | coordinates=" + j.lat.toFixed(6) + ", " + j.lon.toFixed(6) +
+          " | A/B MP=" +
+          (entry.nearestPost
+            ? Math.round(entry.markerPostDistance) + "m (" + entry.nearestPost.reference + ")"
+            : "not found") +
+          " | J/K/L/M slip MP=" +
+          (entry.nearestSlipPost
+            ? Math.round(entry.slipPostDistance) + "m (" + entry.nearestSlipPost.reference + ")"
+            : "not found") +
+          " | mapped mainline=" +
+          (entry.nearestMainline
+            ? (entry.nearestMainline.ref || entry.nearestMainline.name || "unnamed") +
+              " at " + Math.round(entry.mainlineDistance) + "m"
+            : "not confirmed") +
+          " | candidate offset=" + Math.round(candidateOffset) + "m" +
+          " | point highway=" + (tags.highway || "-") +
+          " | point motorway tag=" + (tags.motorway || "-") +
+          " | OSM tag ref=" + (tags.ref || "-") +
+          " | point ref=" + (j.ref || "-") +
+          " | junction:ref=" + (tags["junction:ref"] || "-");
+      });
+
+      const slipDiagnostics = nearbyRoads.slice(0, 20).map(function (entry) {
+        const item = entry.item;
+        const tags = item.tags || {};
+        return (item.name || item.ref || item.highway || "Unnamed link") +
+          " [" + Math.round(entry.distance) + "m]" +
+          " | highway=" + (item.highway || "-") +
+          " | ref=" + (item.ref || "-") +
+          " | name=" + (item.name || "-") +
+          " | destination=" + (item.destination || "-");
+      });
+
+      document.getElementById("results").textContent =
+        road + " J" + junctionRef + " — " + confirmedEntries.length +
+        " numbered point(s) confirmed (cluster within " +
+        (MAX_JUNCTION_CLUSTER_DISTANCE / 1000) + "km) by either an A/B mainline post within " +
+        MAX_MAINLINE_MARKER_POST_DISTANCE + "m or matching mainline within " +
+        MAX_MAINLINE_DISTANCE + "m. J/K/L/M slip posts are listed separately.\n\n" +
+        (littlebrookMidpoint
+          ? "MAP REFERENCE: approximate Littlebrook interchange centre at " +
+            littlebrookMidpoint.lat.toFixed(6) + ", " +
+            littlebrookMidpoint.lon.toFixed(6) +
+            " (midpoint of the two mapped points; not a surveyed coordinate).\n\n"
+          : "") +
+        "NUMBERED JUNCTION POINTS:\n" + pointDiagnostics.join("\n") +
+        "\n\nNearby link geometries (within " + MAX_NEARBY_SLIP_DISTANCE +
+        "m; displayed without requiring direction or road-name tags):\n" +
+        (slipDiagnostics.join("\n") || "No nearby link geometries found.");
+
+      document.getElementById("nearby").textContent =
+        confirmedEntries.length + " numbered junction point(s) identified for " +
+        road + " J" + junctionRef + ". " + nearbyRoads.length +
+        " nearby link section(s) highlighted. Green = matching road reference; " +
+        "orange = no road reference; grey = a different road reference. " +
+        "All links are proximity candidates and still require physical-connection checking.";
+      setStatus(
+        road + " J" + junctionRef + ": " + confirmedEntries.length +
+        " junction point(s) confirmed by A/B mainline posts or mapped mainline; " +
+        nearbyRoads.length + " nearby links displayed."
+      );
+      return true;
+    }
+
+        // SEARCH MARKER POSTS
+    // --------------------------------------------------
+
+    
     document.getElementById("searchButton").addEventListener("click", function () {
+      const rawSearch = document.getElementById("markerSearch").value;
+      const rawRoadSearch = document.getElementById("roadSearch").value;
+
+      // Junction searches share the main search controls. Ordinary marker-post
+      // searches continue through the original handler below unchanged.
+      if (tryJunctionSearch(rawSearch, rawRoadSearch)) return;
+
       if (!markerPosts.length) {
         setStatus("Please load the marker-post CSV first.");
         return;
       }
 
-      const search = normalise(
-        document.getElementById("markerSearch").value
-      );
-
-      const roadSearch = normalise(
-        document.getElementById("roadSearch").value
-      );
+      const search = normalise(rawSearch);
+      const roadSearch = normalise(rawRoadSearch);
 
       if (!search && !roadSearch) {
         setStatus("Enter a marker-post reference or road name.");
