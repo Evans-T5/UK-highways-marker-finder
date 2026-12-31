@@ -41,6 +41,12 @@ function assert(condition, message) {
 
     await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "load" });
 
+    await page.waitForFunction(() =>
+      document.querySelector("#csvMessage")?.textContent.includes("marker posts loaded automatically.")
+    );
+    assert(await page.locator("#csvMessage").textContent().then(text => /89,520 marker posts loaded automatically\./.test(text)),
+      "The repository marker-post database did not load automatically.");
+
     const csv = [
       "UserFormat,BD,DD,Latitude,Longitude",
       "210/5A,P210/5A,M1,53.500000,-2.500000",
@@ -117,7 +123,7 @@ function assert(condition, message) {
       "Exact marker and road search should return one record.");
 
     assert(pageErrors.length === 0, "Browser JavaScript errors: " + pageErrors.join(" | "));
-    console.log("ROOT APP COMPATIBILITY PASSED: custom CSV upload, multiple GeoJSON uploads, partial reference and road search, marker selection, nearby map data and directions links.");
+    console.log("ROOT APP COMPATIBILITY PASSED: automatic repository CSV loading, manual CSV override, multiple GeoJSON uploads, partial reference and road search, marker selection, nearby map data and directions links.");
   } finally {
     if (browser) await browser.close();
     server.kill("SIGTERM");
