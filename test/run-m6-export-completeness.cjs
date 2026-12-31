@@ -37,7 +37,8 @@ function osmId(properties, fallback) {
 }
 
 (async () => {
-  const files = fs.readdirSync(root).filter(name => name.toLowerCase().endsWith(".geojson")).sort();
+  const mainlineFiles = new Set(["M25_A282_mainline.geojson", "scotland-m8-m9-mainline.geojson"]);
+  const files = fs.readdirSync(root).filter(name => name.toLowerCase().endsWith(".geojson") && !mainlineFiles.has(name)).sort();
   assert(files.length === 27, "Expected 27 root regional GeoJSON exports; found " + files.length);
   const elements = new Map();
   const fileStats = [];
@@ -107,7 +108,7 @@ function osmId(properties, fallback) {
     .map(x => ({ osmId: x.id, sources: x.sources.slice().sort() }));
   const report = {
     createdAt: new Date().toISOString(),
-    purpose: "Read-only audit of the 27 root regional GeoJSON exports against seven M6 junction reference coordinates. Distances are diagnostics only and do not establish physical connection or junction identity.",
+    purpose: "Read-only audit of the 27 root regional junction/slip-road GeoJSON exports (excluding separately catalogued mainline geometry) against seven M6 junction reference coordinates. Distances are diagnostics only and do not establish physical connection or junction identity.",
     method: "Deduplicate by OSM element ID, retain every source filename, and calculate point-to-segment distance in a local equirectangular approximation. No app matching thresholds or datasets are changed.",
     regionalExportCount: files.length,
     uniqueLineElementCount: elements.size,
