@@ -1,4 +1,5 @@
 const { chromium } = require("playwright");
+const fs = require("fs");
 const { spawn } = require("child_process");
 const http = require("http");
 
@@ -42,6 +43,19 @@ function assert(condition, message) {
     await page.waitForFunction(() =>
       document.querySelector("#status")?.textContent.includes("All marker-post, junction and slip-road data is ready.")
     );
+
+    // Guard the test app's slip-road proximity path against regressions:
+    // cache each line's bounds and use a conservative lower-bound prefilter
+    // without changing the exact 150m / 250m acceptance thresholds.
+    const testHtml = fs.readFileSync(require("path").join(root, "test", "index.html"), "utf8");
+    assert(testHtml.includes("bounds: getLineBounds(path)"),
+      "Slip-road GeoJSON sections must retain precomputed bounds.");
+    assert(testHtml.includes("slip.bounds, MAX_NEARBY_SLIP_DISTANCE"),
+      "Junction link highlighting must use the safe bounded distance prefilter.");
+    assert(testHtml.includes("road.bounds,\n          150"),
+      "Nearby slip-road display must use the safe bounded 150m prefilter.");
+    assert(testHtml.includes("Math.max(Math.abs(lat), Math.abs(bounds.minLat), Math.abs(bounds.maxLat))"),
+      "Longitude prefilter must use a conservative scale across query and line latitudes.");
 
     const csvStatus = await page.locator("#csvMessage").textContent();
     const geoStatus = await page.locator("#geoMessage").textContent();
