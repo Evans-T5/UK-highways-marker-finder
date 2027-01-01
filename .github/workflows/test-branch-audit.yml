@@ -15,6 +15,16 @@ permissions:
   contents: read
 
 jobs:
+  marker-signing-gazetteer:
+    name: Real gazetteer nominal signing audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/marker-signing-gazetteer-audit.mjs
+
   marker-signing-sequence:
     name: Marker signing sequence checks
     runs-on: ubuntu-latest
