@@ -338,6 +338,7 @@
 
                   slipRoads.push({
                     coordinates: path,
+                    bounds: getLineBounds(path),
                     highway: highway,
                     name: props.name || "",
                     ref: props.ref || "",
@@ -504,7 +505,9 @@
         const distance = distanceToLine(
           post.lat,
           post.lon,
-          road.coordinates
+          road.coordinates,
+          road.bounds,
+          150
         );
 
         if (distance <= 150) {
@@ -1525,6 +1528,7 @@
             slipKeys.add(key);
             targetSlipRoads.push({
               coordinates: path,
+              bounds: getLineBounds(path),
               highway: highway,
               name: props.name || "",
               ref: props.ref || "",
