@@ -15,6 +15,16 @@ permissions:
   contents: read
 
 jobs:
+  nominal-chainage:
+    name: Nominal marker chainage checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/nominal-marker-chainage.test.mjs
+
   positioning-method:
     name: Marker-first positioning method checks
     runs-on: ubuntu-latest
