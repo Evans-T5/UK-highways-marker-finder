@@ -28,6 +28,7 @@ assert(rootHtml.includes("Math.max(Math.abs(lat), Math.abs(bounds.minLat), Math.
   "Longitude prefilter must use a conservative scale across the full line latitude range.");
 assert((rootHtml.match(/bounds: getLineBounds\(path\)/g) || []).length >= 2,
   "Manual and automatic slip-road sections must store conservative bounds.");
+assert(rootHtml.includes('input:not([type="file"]), button {\n      min-height: 48px;'), "Root text inputs and buttons must retain phone-friendly 48px touch targets.");
 assert(rootHtml.includes("road.bounds,\n          150"),
   "Nearby slip-road display must use the safe 150m bounds prefilter.");
 
