@@ -575,14 +575,14 @@
         <span class="module-status">Reference</span>
       </a>
 
-      <article class="module-card planned" aria-label="Roadworks information, planned">
+      <a class="module-card available-tool" href="#roadworks-sources">
         <span class="module-icon" aria-hidden="true">🗺️</span>
         <span class="module-copy">
           <strong>Roadworks Information</strong>
-          <small>Bring relevant roadworks information into one view.</small>
+          <small>Explore official roadworks data sources and coverage.</small>
         </span>
-        <span class="module-status">Planned</span>
-      </article>
+        <span class="module-status">Sources</span>
+      </a>
 
       <a class="module-card available-tool" href="#chapter8-library">
         <span class="module-icon" aria-hidden="true">📘</span>
@@ -592,6 +592,50 @@
         </span>
         <span class="module-status">Available</span>
       </a>
+    </div>
+  </section>
+
+  <section class="panel" id="roadworks-sources" aria-labelledby="roadworks-sources-heading">
+    <h3 id="roadworks-sources-heading">Roadworks Information — official data sources</h3>
+    <p class="small">The first step is to establish reliable, lawful source feeds. These official services have different coverage and update schedules; they must remain clearly identified rather than being presented as one complete live UK feed.</p>
+    <div class="guidance-grid">
+      <article class="guidance-card">
+        <h4>England — local roads and utility works</h4>
+        <p>Department for Transport Street Manager publishes public open data for utility street works and local highway authority road works, including locations, promoters, work status and planned or actual dates.</p>
+        <p class="small">API access requires registration. Public-facing services must use the open-data stream, not privileged account data.</p>
+        <a href="https://www.gov.uk/guidance/find-and-use-roadworks-data" target="_blank" rel="noopener">Street Manager data guidance</a>
+      </article>
+      <article class="guidance-card">
+        <h4>England — strategic road network</h4>
+        <p>National Highways Road and Lane Closures API v2.0 provides planned and unplanned closure information for the strategic road network, using DATEX II data.</p>
+        <p class="small">Subscription key required. Data reflects active variable signs and signals; it does not provide lane-specific closure details where those signs and signals are not actively set.</p>
+        <a href="https://developer.data.nationalhighways.co.uk/" target="_blank" rel="noopener">National Highways developer portal</a>
+      </article>
+      <article class="guidance-card">
+        <h4>Scotland — national road works register</h4>
+        <p>The Scottish Road Works Register publishes open CSV exports, including a daily download and a separate disruptions extract.</p>
+        <p class="small">The register is updated overnight; this is a daily data source, not a live feed. Open Government Licence v3 applies.</p>
+        <a href="https://roadworks.scot/publications/scottish-road-works-register-open-data" target="_blank" rel="noopener">Scottish register open data</a>
+      </article>
+      <article class="guidance-card">
+        <h4>Wales — motorway and trunk roads</h4>
+        <p>Traffic Wales publishes English and Welsh RSS feeds for major roadworks, incidents and planned events affecting the motorway and trunk-road network.</p>
+        <p class="small">RSS updates every five minutes. It does not cover every local road; source attribution and terms apply.</p>
+        <a href="https://traffic.wales/rss" target="_blank" rel="noopener">Traffic Wales RSS feeds</a>
+      </article>
+      <article class="guidance-card">
+        <h4>Northern Ireland — roadworks and traffic</h4>
+        <p>TransportNI / TrafficWatchNI publishes RSS traffic information, including roadworks, incidents and events. Published feed descriptions identify coverage limitations, including a separate Greater Belfast feed.</p>
+        <p class="small">Feed terms must be checked before integration. Update cadence and geographic coverage will be displayed separately in the app.</p>
+        <a href="https://www.data.gov.uk/dataset/75842be9-20af-43f2-b9e8-22897c125080/live-traffic-information-from-transportni" target="_blank" rel="noopener">TransportNI feed information</a>
+      </article>
+    </div>
+    <div class="guidance-note">
+      <strong>Integration status:</strong> Source research and coverage mapping only. No live feed is connected yet. API keys and secrets must never be placed in this public website. The planned design is a scheduled secure importer that publishes a sanitised data snapshot, with per-source timestamps, feed-health warnings and links back to the original authority records.
+    </div>
+    <div class="guidance-related">
+      <h4>What the finished module will show</h4>
+      <p>Search by road, marker reference or location; filter planned, active and closed works; view results on the map and in a readable list; and see the originating authority, last successful update and any coverage or freshness warning. A missing feed must be shown as unavailable, never as proof that a road is clear.</p>
     </div>
   </section>
 
