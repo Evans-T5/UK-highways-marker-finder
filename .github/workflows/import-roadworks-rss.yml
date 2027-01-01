@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths:
       - "scripts/import-roadworks-rss.py"
-      - "test/test-roadworks-importer.py"
+      - "test/test_roadworks_importer.py"
       - ".github/workflows/import-roadworks-rss.yml"
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run offline importer tests
-        run: python3 -m unittest discover -s test -p 'test-roadworks-importer.py' -v
+        run: python3 -m unittest discover -s test -p 'test_roadworks_importer.py' -v
 
   update-public-snapshot:
     if: github.event_name != 'pull_request'
