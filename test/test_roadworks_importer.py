@@ -55,6 +55,17 @@ class RoadworksRssTests(unittest.TestCase):
         payload = b"<rss><channel><item><guid>empty</guid></item></channel></rss>"
         self.assertEqual(module.parse_feed(payload, self.source), [])
 
+    def test_overall_status_distinguishes_all_health_states(self):
+        self.assertEqual(module.classify_overall_status([
+            {"status": "available"}, {"status": "available"}
+        ]), "available")
+        self.assertEqual(module.classify_overall_status([
+            {"status": "available"}, {"status": "unavailable"}
+        ]), "partial")
+        self.assertEqual(module.classify_overall_status([
+            {"status": "unavailable"}, {"status": "unavailable"}
+        ]), "unavailable")
+
 
 if __name__ == "__main__":
     unittest.main()
