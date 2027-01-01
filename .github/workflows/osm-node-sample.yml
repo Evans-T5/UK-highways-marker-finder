@@ -100,12 +100,12 @@ jobs:
                       t=max(0,min(1,((x-a[0])*dx+(y-a[1])*dy)/length**2))
                       choices.append((math.hypot(x-a[0]-t*dx,y-a[1]-t*dy),start+t*length))
                   cross,station=min(choices)
-                  results.append({'reference':row['BD'],'asset':row['OA'],'crossTrackMetres':round(cross,2),'stationMetres':round(station,2),'boundary':station==0 or station==along})
+                  results.append({'reference':row['BD'],'asset':row['OA'],'crossTrackMetres':round(cross,2),'stationMetres':station,'boundary':station==0 or station==along})
               Path('sample',f'path-{side}.report').write_text(json.dumps({'origin':{'lat':origin['lat'],'lon':origin['lon']},'points':points,'length':along}))
               results.sort(key=lambda x:x['stationMetres'])
               Path('sample',f'projection-{side}.report').write_text(json.dumps(results,indent=2))
               print(json.dumps({'side':side,'projected':len(results),'boundaryCount':sum(x['boundary'] for x in results),'examples':results[:3],'associationVerified':False,'placementAllowed':False}))
-          # Arbitrary test offsets, NOT Chapter 8 sign distances.
+          # User-specified trial sequence; not a verified Chapter 8 layout.
           for side in ['A','B']:
               report=json.loads(Path('sample',f'projection-{side}.report').read_text())
               interior=[p for p in report if not p['boundary']]
@@ -125,7 +125,7 @@ jobs:
                       remaining-=length
                   raise ValueError('outside path')
               trials=[]
-              for offset in [100,200,500,1000,2000,5000]:
+              for offset in [1609.344,800,600,400,200]:
                   target=datum['stationMetres']-offset
                   if target<=0:
                       trials.append({'offsetMetres':offset,'status':'outside-sample'})
@@ -134,9 +134,16 @@ jobs:
                   if not upstream:
                       trials.append({'offsetMetres':offset,'status':'no-candidate'})
                       continue
-                  nearest=min(upstream,key=lambda p:abs(p['stationMetres']-target))
+                  ranked=sorted(upstream,key=lambda p:abs(p['stationMetres']-target))
+                  nearest=ranked[0]
+                  if len(ranked)>1 and math.isclose(abs(ranked[1]['stationMetres']-target),abs(nearest['stationMetres']-target),rel_tol=0,abs_tol=1e-6):
+                      trials.append({'offsetMetres':offset,'status':'ambiguous-candidate'})
+                      continue
+                  if sum(p['reference']==nearest['reference'] for p in report)!=1:
+                      trials.append({'offsetMetres':offset,'status':'duplicate-candidate'})
+                      continue
                   trials.append({'offsetMetres':offset,'status':'diagnostic-only','targetStation':round(target,2),'candidate':nearest['reference'],'stationResidual':round(nearest['stationMetres']-target,2),'targetCoordinate':target_coordinate(target),'markerToTargetMetres':round(target-nearest['stationMetres'],2)})
-              print(json.dumps({'side':side,'testDatum':datum['reference'],'offsetTrials':trials,'placementAllowed':False}))
+              print(json.dumps({'side':side,'testDatum':datum['reference'],'offsetTrials':trials,'completeDiagnosticSequence':all(t['status']=='diagnostic-only' for t in trials),'placementAllowed':False}))
           PY
       - uses: actions/upload-artifact@v4
         with:
