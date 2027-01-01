@@ -37,6 +37,28 @@ jobs:
               for b in ways.values():
                   if a['id']!=b['id'] and a['nodes'][-1]==b['nodes'][0]:
                       print(json.dumps({'from':a['id'],'to':b['id'],'sharedNode':a['nodes'][-1],'sameRoad':a['tags'].get('ref')==b['tags'].get('ref'),'sameSide':a['tags'].get('carriageway_ref')==b['tags'].get('carriageway_ref'),'placementAllowed':False}))
+          import math
+          def metres(a,b):
+              p,q=map(math.radians,[a['lat'],b['lat']])
+              d=q-p
+              l=math.radians(b['lon']-a['lon'])
+              h=math.sin(d/2)**2+math.cos(p)*math.cos(q)*math.sin(l/2)**2
+              return 6371000*2*math.asin(math.sqrt(min(1,max(0,h))))
+          coords={}
+          for p in Path('sample').glob('*.json'):
+              for n in json.loads(p.read_text())['elements']:
+                  if n['type']!='node': continue
+                  k=n['id']
+                  if k in coords:
+                      assert (coords[k]['lat'],coords[k]['lon'],coords[k]['version'])==(n['lat'],n['lon'],n['version'])
+                  coords[k]=n
+          for ids,side in [([109034560,1881099,528768924],'A'),([140307183,1881100,153999908],'B')]:
+              chain=[ways[i] for i in ids]
+              assert all(w['tags'].get('ref')=='M25' and w['tags'].get('highway')=='motorway' and w['tags'].get('oneway')=='yes' and w['tags'].get('carriageway_ref')==side for w in chain)
+              assert all(a['nodes'][-1]==b['nodes'][0] for a,b in zip(chain,chain[1:]))
+              lengths=[sum(metres(coords[a],coords[b]) for a,b in zip(w['nodes'],w['nodes'][1:])) for w in chain]
+              assert all(math.isfinite(x) and x>0 for x in lengths)
+              print(json.dumps({'side':side,'lengthsMetres':lengths,'totalMetres':sum(lengths),'placementAllowed':False}))
           PY
       - uses: actions/upload-artifact@v4
         with:
