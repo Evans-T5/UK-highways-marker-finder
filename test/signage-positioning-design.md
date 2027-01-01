@@ -131,3 +131,30 @@ OS NGD Road Link and Road Node are still the strongest technical candidate: Road
 5. For each sample, compare the route selected by geometry with the marker-post A/B identity and independently verified travel direction. Do not use the nearest geometric line alone as the route-selection rule.
 
 This supersedes the earlier wording suggesting the public OS NGD sample could be obtained for Mansfield. No data has been imported into the app and no sign-position dots are enabled.
+
+
+## National Highways Network Model: layer inventory check (1 January 2027)
+
+A further check of the official National Highways Open Data portal confirms that the public Network Model is not merely a single centreline layer. Its Feature Service advertises 29 layers, including:
+
+- **Link** and **Node** — the core network geometry and connectivity layers.
+- **Junction** and **Junction_Reference** — junction records and their relationship to nodes.
+- **Lane** — lane-level records.
+- **Road**, **Road_Reference**, **Street** and **Street_Reference** — road/street grouping and references.
+- **Turn_Restriction** and **Turn_Restriction_Reference**, plus access and vehicle restriction layers and references.
+
+This makes the Network Model a stronger SRN candidate than the earlier high-level description alone established. In particular, the existence of explicit link/node and junction relationships warrants a direct pilot against real network extracts rather than dismissing it as a simple road-centreline source.
+
+The portal describes the model as England's Strategic Road Network, with daily updates, and publishes it under OGL. The data.gov.uk resource metadata still shows its original February 2025 data/metadata dates; this is a metadata-record timestamp, not proof that the live Feature Service is stale. Record both dates during future ingestion and verify the service's own layer edit/update metadata before setting an update cadence.
+
+Important remaining checks before route use:
+
+1. Obtain the actual public File Geodatabase or queryable Feature Service and inspect the official Link and Node field schemas and coded-value domains.
+2. Confirm how Link directionality, carriageway identity, start/end node keys, grade separation and operational state are represented.
+3. Confirm how Junction_Reference and Turn_Restriction_Reference constrain valid link transitions, including direction and sequence.
+4. Test the dataset's actual geographic extent against known marker-post locations. It covers only the National Highways SRN, not every A-road or local road.
+5. Confirm whether the downloadable GDB and live service contain the same layers/fields and how the service handles pagination, geometry precision and updates.
+
+The official portal currently lists these 29 layers: Node, Link, Access_Restriction, Vehicle_Restriction, Turn_Restriction, Street, Street_Special_Designation_Points, Street_Special_Designation_Lines, Street_Special_Designation_Polygons, Lane, Speed_Limit, Access_Restriction_Reference, Access_Restriction_Inclusion, Access_Restriction_Exemption, Junction, Junction_Reference, Road, Road_Reference, Street_Reference, Turn_Restriction_Reference, Turn_Restriction_Inclusion, Turn_Restriction_Exemption, Vehicle_Restriction_Reference, Vehicle_Node_Restriction_Reference, Vehicle_Restriction_Inclusion, Vehicle_Restriction_Exemption, Street_Interest and Street_Construction.
+
+Although the service catalog lists a Speed_Limit layer, the dataset's summary still states that speed-limit and smart-motorway information was removed pending validation. Do not assume the layer is populated or suitable: inspect its actual records and metadata before use.
