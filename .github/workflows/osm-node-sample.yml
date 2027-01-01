@@ -104,6 +104,7 @@ jobs:
                       choices.append((math.hypot(x-a[0]-t*dx,y-a[1]-t*dy),start+t*length))
                   cross,station=min(choices)
                   results.append({'reference':row['BD'],'asset':row['OA'],'crossTrackMetres':round(cross,2),'stationMetres':round(station,2),'boundary':station==0 or station==along})
+              Path('sample',f'path-{side}.report').write_text(json.dumps({'origin':{'lat':origin['lat'],'lon':origin['lon']},'points':points,'length':along}))
               results.sort(key=lambda x:x['stationMetres'])
               Path('sample',f'projection-{side}.report').write_text(json.dumps(results,indent=2))
               print(json.dumps({'side':side,'projected':len(results),'boundaryCount':sum(x['boundary'] for x in results),'examples':results[:3],'associationVerified':False,'placementAllowed':False}))
@@ -114,6 +115,18 @@ jobs:
               assert interior
               datum=max(interior,key=lambda p:p['stationMetres'])
               assert sum(p['reference']==datum['reference'] for p in report)==1
+              path=json.loads(Path('sample',f'path-{side}.report').read_text())
+              def target_coordinate(station):
+                  remaining=station
+                  for a,b in zip(path['points'],path['points'][1:]):
+                      length=math.dist(a,b)
+                      if remaining<=length:
+                          t=remaining/length
+                          x,y=[a[i]+t*(b[i]-a[i]) for i in range(2)]
+                          o=path['origin']
+                          return {'latitude':o['lat']+math.degrees(y/6371000),'longitude':o['lon']+math.degrees(x/(6371000*math.cos(math.radians(o['lat']))))}
+                      remaining-=length
+                  raise ValueError('outside path')
               trials=[]
               for offset in [100,200,500,1000,2000,5000]:
                   target=datum['stationMetres']-offset
@@ -125,7 +138,7 @@ jobs:
                       trials.append({'offsetMetres':offset,'status':'no-candidate'})
                       continue
                   nearest=min(upstream,key=lambda p:abs(p['stationMetres']-target))
-                  trials.append({'offsetMetres':offset,'status':'diagnostic-only','targetStation':round(target,2),'candidate':nearest['reference'],'stationResidual':round(nearest['stationMetres']-target,2)})
+                  trials.append({'offsetMetres':offset,'status':'diagnostic-only','targetStation':round(target,2),'candidate':nearest['reference'],'stationResidual':round(nearest['stationMetres']-target,2),'targetCoordinate':target_coordinate(target),'markerToTargetMetres':round(target-nearest['stationMetres'],2)})
               print(json.dumps({'side':side,'testDatum':datum['reference'],'offsetTrials':trials,'placementAllowed':False}))
           PY
       - uses: actions/upload-artifact@v4
