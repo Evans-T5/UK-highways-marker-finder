@@ -81,6 +81,7 @@ function assert(condition, message) {
     await page.locator("#compareTaperGps").click();
     await page.waitForFunction(() => document.querySelector("#taperGpsStatus").textContent.includes("GPS separation: 0 m"));
     assert(await page.locator("#taperStatus").textContent() === markerStatus, "GPS moved marker datum.");
+    assert((await page.locator("#taperGpsStatus").textContent()).includes("Sign placement disabled"), "GPS must not authorise placement.");
     await page.locator("#taperGpsLat").fill("0");
     await page.locator("#compareTaperGps").click();
     await page.waitForFunction(() => document.querySelector("#taperGpsStatus").textContent.includes("invalid-coordinate"));
