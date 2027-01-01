@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { resolveTaperDatum } from './taper-datum-resolver.mjs';
 const rows = JSON.parse(execFileSync('python3', ['-c',
-  'import csv,json; print(json.dumps(list(csv.DictReader(open("Gazetteer_All_Mposts_with_GPS.csv", encoding="utf-8-sig", newline=""))))))'
+  'import csv,json; print(json.dumps(list(csv.DictReader(open("Gazetteer_All_Mposts_with_GPS.csv", encoding="utf-8-sig", newline="")))))'
 ], {encoding:'utf8', maxBuffer:128*1024*1024}));
 assert.ok(rows.length > 0);
 const groups = new Map();
