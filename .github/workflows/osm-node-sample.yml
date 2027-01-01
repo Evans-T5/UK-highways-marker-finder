@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - name: Retrieve bounded connected OSM sample
         run: |
           mkdir -p sample
@@ -59,6 +60,21 @@ jobs:
               lengths=[sum(metres(coords[a],coords[b]) for a,b in zip(w['nodes'],w['nodes'][1:])) for w in chain]
               assert all(math.isfinite(x) and x>0 for x in lengths)
               print(json.dumps({'side':side,'lengthsMetres':lengths,'totalMetres':sum(lengths),'placementAllowed':False}))
+          import csv
+          rows=list(csv.DictReader(open('Gazetteer_All_Mposts_with_GPS.csv',encoding='utf-8-sig')))
+          for ids,side in [([109034560,1881099,528768924],'A'),([4319813,140307165,140307188,140307185,140307183,1881100,153999908],'B')]:
+              chain=[ways[i] for i in ids]
+              vertices=[coords[n] for w in chain for n in w['nodes']]
+              lo,hi=min(n['lat'] for n in vertices),max(n['lat'] for n in vertices)
+              west,east=min(n['lon'] for n in vertices),max(n['lon'] for n in vertices)
+              candidates=[]
+              for row in rows:
+                  if row['DD']!='M25' or not row['BD'].endswith(side): continue
+                  try: lat,lon=float(row['Latitude']),float(row['Longitude'])
+                  except (ValueError,TypeError): continue
+                  if lo-.001<=lat<=hi+.001 and west-.002<=lon<=east+.002:
+                      candidates.append({'reference':row['BD'],'asset':row['OA'],'locationType':row['LocationType']})
+              print(json.dumps({'side':side,'boundingBoxCandidates':len(candidates),'examples':candidates[:5],'associationVerified':False,'placementAllowed':False}))
           PY
       - uses: actions/upload-artifact@v4
         with:
