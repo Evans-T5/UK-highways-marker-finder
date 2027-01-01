@@ -1242,6 +1242,7 @@
 
               slipRoads.push({
                 coordinates: path,
+                bounds: getLineBounds(path),
                 highway: highway,
                 name: props.name || "",
                 ref: props.ref || "",
@@ -1496,23 +1497,30 @@
     }
 
     function distanceToLine(lat, lon, coordinates, bounds, maxDistance) {
-      // Fast reject using a conservative lower bound to the line's bounding
-      // box. Mainline confirmation only needs an exact distance within 100m.
+      // A conservative bounding-box prefilter avoids walking every vertex
+      // for distant mainline sections. Without a limit, legacy callers retain
+      // the original exact-distance behaviour.
       if (bounds && Number.isFinite(maxDistance)) {
         const nearestLat = Math.max(bounds.minLat, Math.min(lat, bounds.maxLat));
         const nearestLon = Math.max(bounds.minLon, Math.min(lon, bounds.maxLon));
         const latGap = (lat - nearestLat) * 110540;
-        const lonGap = (lon - nearestLon) * 111320 * Math.cos(lat * Math.PI / 180);
+        // Use the smallest longitude scale across the query and line bounds,
+        // so the prefilter cannot overstate separation at different latitudes.
+        const maxAbsLatitude = Math.max(Math.abs(lat), Math.abs(bounds.minLat), Math.abs(bounds.maxLat));
+        const lonScale = 111320 * Math.cos(maxAbsLatitude * Math.PI / 180);
+        const lonGap = (lon - nearestLon) * lonScale;
         if (Math.hypot(latGap, lonGap) > maxDistance) return Infinity;
       }
 
       let nearest = Infinity;
       for (let i = 0; i < coordinates.length - 1; i++) {
         const distance = pointToSegmentDistance(
-          lat, lon, coordinates[i], coordinates[i + 1]
+          lat,
+          lon,
+          coordinates[i],
+          coordinates[i + 1]
         );
         if (distance < nearest) nearest = distance;
-        if (nearest <= 1) break;
       }
       return nearest;
     }
@@ -1578,7 +1586,9 @@
         const distance = distanceToLine(
           post.lat,
           post.lon,
-          road.coordinates
+          road.coordinates,
+          road.bounds,
+          150
         );
 
         if (distance <= 150) {
@@ -2059,7 +2069,8 @@
       confirmedEntries.forEach(function (entry) {
         slipRoads.forEach(function (slip) {
           const distance = distanceToLine(
-            entry.junction.lat, entry.junction.lon, slip.coordinates
+            entry.junction.lat, entry.junction.lon, slip.coordinates,
+            slip.bounds, MAX_NEARBY_SLIP_DISTANCE
           );
           if (distance > MAX_NEARBY_SLIP_DISTANCE || seenSlipFeatures.has(slip)) return;
           seenSlipFeatures.add(slip);
