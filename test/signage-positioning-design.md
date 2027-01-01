@@ -71,3 +71,46 @@ A detailed carriageway-level source is still required. OpenStreetMap may provide
 - Ordnance Survey, OS Open Roads documentation: https://docs.os.uk/os-downloads/products/transport-network-portfolio/os-open-roads
   - Describes a generalised approximate central alignment; detailed turn-by-turn routing is not supported.
 - OpenStreetMap road/carriageway tagging background: https://wiki.openstreetmap.org/wiki/Roads
+
+
+## Updated carriageway-geometry source assessment (1 January 2027)
+
+The source review has identified three credible candidates. None has yet passed local route-matching acceptance tests, so no source is approved for sign placement yet.
+
+### Candidate A — OS NGD Transport Network (best technical fit; licensing needs resolving)
+
+OS NGD Road Link is explicitly a topological link-and-node network. Its documentation says links can represent single carriageways, dual carriageways, slip roads and roundabouts, are split at junctions, and connect through Road Nodes. Road Link attributes include geometry, road classification, route hierarchy, start/end node identifiers and traffic directionality relative to the digitised geometry. This is a much closer technical fit than OS Open Roads for tracing an individual carriageway and its legal travel direction.
+
+Coverage is Great Britain and the collection is updated monthly. The important limitation is access: OS says OS NGD is available to PSGA public-sector members and OS Partners; other organisations can apply for a free Data Exploration Licence, normally for six months, to evaluate it. It is not safe to assume the full production dataset is freely reusable indefinitely by this project. Before adoption, confirm the applicable licence, permitted hosting/redistribution, attribution and what happens when an evaluation licence expires.
+
+### Candidate B — National Highways Network Model (strong SRN candidate for England)
+
+National Highways describes its public Network Model as an authoritative representation of England's Strategic Road Network. It contains link/node layers and road location, names, lanes and widths, is updated daily, and is validated against the National Highways Operational Highway Boundary. The dataset is published under the Open Government Licence.
+
+This is a strong candidate for the English SRN (motorways and trunk A-roads), but it does not cover all A-roads or the whole UK. National Highways says speed-limit and smart-motorway information were removed pending validation. The actual link/node schema, carriageway separation, direction semantics, junction connections and download/service limits must be inspected before it is used for route tracing.
+
+### Candidate C — OpenStreetMap (broadly available fallback; local QA and ODbL obligations)
+
+OSM's road-mapping convention is useful for this task: a physically divided road is normally represented by separate ways for each carriageway, typically one-way; a single carriageway is represented by one way whether it is bidirectional or one-way. This can support carriageway selection when the data is correctly mapped. OSM data is available for reuse under ODbL, with required attribution and share-alike obligations for a derivative database. The licence and database architecture need deliberate treatment before distributing an extracted/processed road dataset.
+
+OSM is not an authoritative highway-asset record. Tag completeness, geometry quality, directionality and junction topology must be tested by route and cannot be assumed uniformly complete. A missing or conflicting one-way/direction tag, disconnected way, grade-separated crossing or incorrect junction connection must cause an unconfirmed result rather than a guessed route.
+
+### Recommended evaluation order
+
+1. Obtain and inspect the free OS NGD sample for the Mansfield area if it contains Road Link and Road Node features; use it to prototype the topology and direction model, not as proof of a production licence.
+2. Inspect the National Highways public Network Model's downloadable link/node layers and schema. Test it against several English motorway and trunk A-road locations, including junctions and parallel carriageways.
+3. Test OSM road ways in the same sample locations and in representative single-carriageway A-road locations. Record missing/ambiguous tags, disconnected topology and wrong-carriageway candidate cases.
+4. Compare the three sources against known marker-post A/B carriageway identities and independently verified site direction. The marker-post gazetteer remains the primary location reference; road geometry is used to trace upstream from that datum.
+5. Decide whether one licensed national source can cover the target roads, or whether a documented source hierarchy is necessary. Do not silently splice different networks together; any hybrid needs stable source identifiers, explicit provenance, licence separation, conflation checks and deterministic transition rules.
+6. Only after the sample passes acceptance tests should a national extract, import pipeline and routing engine be designed.
+
+### Source documentation
+
+- OS NGD Road Link schema: https://docs.os.uk/osngd/data-structure/transport/transport-network/road-link
+- OS NGD Transport Network coverage, topology, formats, update cadence and access: https://docs.os.uk/osngd/data-structure/transport/transport-network
+- OS NGD access and Data Exploration Licence: https://docs.os.uk/osngd/getting-started/os-ngd-fundamentals/terminology-and-access
+- OS Data Exploration Licence FAQs: https://docs.os.uk/osngd/getting-started/faqs
+- National Highways Network Model (Public): https://open-data-highwaysengland.hub.arcgis.com/datasets/highwaysengland::vehicle-restriction/explore
+- National Highways Network Model OGL dataset record: https://www.data.gov.uk/dataset/a15ee547-8503-4388-a670-ab352ab86f2a/network-model-public
+- OSM carriageway mapping convention: https://wiki.openstreetmap.org/wiki/Highway_classification#Carriageways
+- OSM licence and attribution: https://www.openstreetmap.org/copyright
