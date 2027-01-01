@@ -1,0 +1,34 @@
+name: M25 marker chainage reconnaissance
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/m25-marker-chainage.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import csv, math, json
+          with open('Gazetteer_All_Mposts_with_GPS.csv',encoding='utf-8-sig') as f:
+              rows=list(csv.DictReader(f))
+          previous=None
+          for n in range(169,189):
+              ref=f'P{n//10}/{n%10}A'
+              matches=[r for r in rows if r['DD']=='M25' and r['BD']==ref]
+              for r in matches:
+                  print(json.dumps({k:r[k] for k in ['BD','DD','OA','TN','Easting','Northing','Latitude','Longitude','RecordType','LocationType']}))
+              if len(matches)!=1:
+                  print(json.dumps({'reference':ref,'count':len(matches),'status':'not-unique'}))
+                  previous=None
+                  continue
+              r=matches[0]
+              if previous:
+                  d=math.hypot(float(r['Easting'])-float(previous['Easting']),float(r['Northing'])-float(previous['Northing']))
+                  print(json.dumps({'from':previous['BD'],'to':ref,'gridChordMetres':round(d,2),'nominalDifferenceMetres':100,'placementAllowed':False}))
+              previous=r
+          PY
