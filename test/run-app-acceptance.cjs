@@ -72,7 +72,24 @@ function assert(condition, message) {
     };
     await taper("M1", "PM 210/5A", "M1 P210/5A");
     assert((await page.locator("#taperStatus").textContent()).includes("Carriageway hint: A"), "Wrong carriageway hint.");
+    // Compare independently supplied coordinates, preserving the original datum.
+    const markerStatus = await page.locator("#taperStatus").textContent();
+    const coords = markerStatus.match(/GPS: (-?\d+\.\d+), (-?\d+\.\d+)/);
+    assert(coords, "Taper coordinates missing.");
+    await page.locator("#taperGpsLat").fill(coords[1]);
+    await page.locator("#taperGpsLon").fill(coords[2]);
+    await page.locator("#compareTaperGps").click();
+    await page.waitForFunction(() => document.querySelector("#taperGpsStatus").textContent.includes("GPS separation: 0 m"));
+    assert(await page.locator("#taperStatus").textContent() === markerStatus, "GPS moved marker datum.");
+    await page.locator("#taperGpsLat").fill("0");
+    await page.locator("#compareTaperGps").click();
+    await page.waitForFunction(() => document.querySelector("#taperGpsStatus").textContent.includes("invalid-coordinate"));
+    await page.locator("#taperGpsLat").fill("");
+    await page.locator("#compareTaperGps").click();
+    assert((await page.locator("#taperGpsStatus").textContent()).includes("Enter both GPS coordinates"), "Missing GPS not rejected.");
     await page.locator("#taperReference").fill("P210/5B");
+    await page.locator("#compareTaperGps").click();
+    assert((await page.locator("#taperGpsStatus").textContent()).includes("Locate a unique marker post first"), "Stale GPS datum accepted.");
     assert((await page.locator("#taperStatus").textContent()).includes("Locate the start of taper again"), "Stale taper result retained.");
     await taper("M1", "P469/B", "invalid-input");
     await taper("A1", "P43/6B", "ambiguous");
