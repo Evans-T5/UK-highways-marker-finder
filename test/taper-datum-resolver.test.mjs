@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { resolveTaperDatum as resolve } from './taper-datum-resolver.mjs';
+const row = {DD:'M1', BD:'P100/5B', Latitude:'52.1903284', Longitude:'-0.9032315'};
+const result = resolve([row], 'm1', 'PM 100/5B');
+assert.equal(result.status, 'awaiting-confirmation');
+assert.equal(result.carriagewayHint, 'B');
+assert.equal(result.directionConfirmed, false);
+assert.equal(result.signPlacementAllowed, false);
+assert.equal(resolve([row], 'M1', 'P100/5A').status, 'not-found');
+assert.equal(resolve([row], 'M6', 'P100/5B').status, 'not-found');
+assert.equal(resolve([row,row], 'M1', 'P100/5B').status, 'ambiguous');
+assert.equal(resolve([], 'M1', 'P100/5B').status, 'data-unavailable');
+assert.equal(resolve([row], '', 'P100/5B').status, 'invalid-input');
+assert.equal(resolve([{...row, Latitude:''}], 'M1', 'P100/5B').status, 'invalid-coordinate');
+assert.equal(resolve([{...row, Longitude:null}], 'M1', 'P100/5B').status, 'invalid-coordinate');
+assert.equal(resolve([row,{...row,DD:'M6'}], 'M1', 'P100/5B').status, 'awaiting-confirmation');
+console.log('Taper datum resolver checks passed');
