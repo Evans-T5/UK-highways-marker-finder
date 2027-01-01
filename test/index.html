@@ -229,6 +229,113 @@
       color: #596a79;
     }
 
+    .calculator-panel {
+      border-top: 4px solid var(--orange);
+    }
+
+    .calculator-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 13px;
+      margin: 14px 0;
+    }
+
+    .calculator-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .calculator-field label {
+      margin: 0;
+      font-size: 12px;
+    }
+
+    .calculator-field select {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .calculator-check {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12px;
+    }
+
+    .calculator-check input {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      flex: 0 0 20px;
+    }
+
+    .calculator-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 9px;
+      margin-top: 15px;
+    }
+
+    .calculator-result {
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #f5f8fb;
+    }
+
+    .calculator-result span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+
+    .calculator-result strong {
+      display: block;
+      color: var(--navy);
+      font-size: 19px;
+      line-height: 1.25;
+    }
+
+    .calculator-result small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .calculator-notes {
+      margin-top: 13px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--orange);
+      border-radius: 5px;
+      background: #fff8e8;
+      color: #51452e;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .module-card.available-tool {
+      border-color: #8bb8d9;
+      background: #f5faff;
+    }
+
     .panel {
       margin: 0 0 15px;
       padding: 20px;
@@ -396,14 +503,14 @@
         <span class="module-status">Available</span>
       </a>
 
-      <article class="module-card planned" aria-label="Signage and advance warning calculator, planned">
+      <a class="module-card available-tool" href="#signage-calculator">
         <span class="module-icon" aria-hidden="true">🚧</span>
         <span class="module-copy">
           <strong>Signage &amp; Advance Warning</strong>
-          <small>Work out sign positions and advance warning distances.</small>
+          <small>Look up Chapter 8 approach signing distances and sign sizes.</small>
         </span>
-        <span class="module-status">Planned</span>
-      </article>
+        <span class="module-status">Available</span>
+      </a>
 
       <article class="module-card planned" aria-label="Traffic management and lane closures, planned">
         <span class="module-icon" aria-hidden="true">🛣️</span>
@@ -432,6 +539,45 @@
         <span class="module-status">Planned</span>
       </article>
     </div>
+  </section>
+
+  <section class="panel calculator-panel" id="signage-calculator" aria-labelledby="signage-calculator-heading">
+    <h3 id="signage-calculator-heading">Signage &amp; Advance Warning Calculator</h3>
+    <p class="small">Chapter 8 (2026), Appendix A1, Table A1.1 — select the road category and conditions to look up the published approach-signing values.</p>
+
+    <div class="calculator-grid">
+      <div class="calculator-field">
+        <label for="signageRoadType">Road type and permanent speed limit</label>
+        <select id="signageRoadType">
+          <option value="single30">Single carriageway — 30 mph or less</option>
+          <option value="single40">Single carriageway — 40 mph</option>
+          <option value="single50">Single carriageway — 50 mph or more</option>
+          <option value="dual40">Dual carriageway — 40 mph or less</option>
+          <option value="dual50">Dual carriageway — 50 mph</option>
+          <option value="dual60">Dual carriageway — 60 mph</option>
+          <option value="dualNSL">Dual carriageway — national speed limit</option>
+          <option value="dualNSLHardShoulder">Dual carriageway — national speed limit, hard-shoulder-only closure</option>
+        </select>
+      </div>
+      <div class="calculator-field">
+        <label for="signageSchemeType">Scheme provision</label>
+        <select id="signageSchemeType">
+          <option value="standard">Standard</option>
+          <option value="relaxation">Relaxation (where permitted by the table)</option>
+        </select>
+      </div>
+      <div class="calculator-field">
+        <label class="calculator-check" for="signageCongestion">
+          <input id="signageCongestion" type="checkbox">
+          Congestion likely on the approach
+        </label>
+      </div>
+    </div>
+
+    <div id="signageCalculatorResults" aria-live="polite">
+      <p class="small">Select the road category to display the Table A1.1 values.</p>
+    </div>
+    <p class="small">This is a table lookup aid, not a complete traffic management design or site-specific risk assessment. See the notes below the results and check the current official guidance.</p>
   </section>
 
   <div class="panel" id="data-loading-panel">
@@ -1930,6 +2076,123 @@
         }
       );
     });
+
+    // --------------------------------------------------
+    // CHAPTER 8 (2026) APPENDIX A1 TABLE A1.1 LOOKUP
+    // --------------------------------------------------
+
+    (function initialiseSignageCalculator() {
+      const roadType = document.getElementById("signageRoadType");
+      const schemeType = document.getElementById("signageSchemeType");
+      const congestion = document.getElementById("signageCongestion");
+      const output = document.getElementById("signageCalculatorResults");
+
+      const table = {
+        single30: {
+          siting: "20–45 m",
+          visibility: "60 m",
+          signSize: "600 mm",
+          endDistance: "10–30 m",
+          relaxation: false
+        },
+        single40: {
+          siting: "45–110 m",
+          visibility: "60 m",
+          signSize: "750 mm",
+          endDistance: "30–45 m",
+          relaxation: false
+        },
+        single50: {
+          siting: "275–450 m",
+          visibility: "75 m at 50 mph; 90 m at 60 mph",
+          signSize: "900 mm",
+          endDistance: "30–45 m",
+          relaxation: false
+        },
+        dual40: {
+          siting: "300 m",
+          visibility: "60 m",
+          signSize: "750 mm",
+          endDistance: "45 m",
+          relaxation: false
+        },
+        dual50: {
+          siting: "800 m",
+          congestionSiting: "1 mile",
+          relaxationSiting: "800 m",
+          visibility: "75 m",
+          signSize: "1,200 mm",
+          endDistance: "90 m",
+          relaxation: true
+        },
+        dual60: {
+          siting: "1 mile",
+          congestionSiting: "2 miles",
+          relaxationSiting: "1 mile",
+          visibility: "90 m",
+          signSize: "1,500 mm",
+          endDistance: "90 m",
+          relaxation: true
+        },
+        dualNSL: {
+          siting: "2 miles",
+          congestionSiting: "3 miles",
+          relaxationSiting: "1 mile",
+          visibility: "120 m",
+          signSize: "1,500 mm",
+          endDistance: "90 m",
+          relaxation: true
+        },
+        dualNSLHardShoulder: {
+          siting: "800 m",
+          visibility: "120 m",
+          signSize: "1,500 mm",
+          endDistance: "90 m",
+          relaxation: false
+        }
+      };
+
+      function renderSignageLookup() {
+        const key = roadType.value;
+        const data = table[key];
+        const relaxationAllowed = data.relaxation === true;
+        schemeType.disabled = !relaxationAllowed;
+        if (!relaxationAllowed) schemeType.value = "standard";
+
+        let siting = data.siting;
+        let basis = "Standard Table A1.1 value";
+
+        if (schemeType.value === "relaxation" && relaxationAllowed) {
+          siting = data.relaxationSiting;
+          basis = "Table A1.1 relaxation value";
+        } else if (congestion.checked && data.congestionSiting) {
+          siting = data.congestionSiting;
+          basis = "Standard value where congestion is likely";
+        }
+
+        const congestionNote = data.congestionSiting
+          ? "Where congestion is likely, the standard provision moves the first sign further upstream."
+          : "No separate congestion distance is specified for this row in Table A1.1.";
+
+        output.innerHTML =
+          '<div class="calculator-results">' +
+            '<div class="calculator-result"><span>First sign siting</span><strong>' + siting + '</strong><small>' + basis + '</small></div>' +
+            '<div class="calculator-result"><span>Minimum clear visibility</span><strong>' + data.visibility + '</strong><small>To the first sign</small></div>' +
+            '<div class="calculator-result"><span>Minimum warning / regulatory sign</span><strong>' + data.signSize + '</strong><small>Table A1.1 sign size</small></div>' +
+            '<div class="calculator-result"><span>End of road works sign</span><strong>' + data.endDistance + '</strong><small>Distance from end of works</small></div>' +
+          '</div>' +
+          '<div class="calculator-notes">' +
+            '<strong>Important design notes</strong><br>' +
+            congestionNote + ' The table gives minimum requirements for straight, level roads with verges; adjust siting for bends, gradients and side-road junctions. The number of advance signs depends on the TTM arrangement and complexity: the table notes a general minimum of two on single carriageways and two pairs on dual carriageways, with more for complex arrangements. Distances shown on supplementary plates must use the prescribed imperial units. ' +
+            '<br><br><strong>Source:</strong> Traffic Signs Manual, Chapter 8 (2026), Appendix A1, Table A1.1; Sections 5.3.8–5.3.14 and 5.8.1. ' + '<a href="https://www.gov.uk/government/publications/traffic-signs-manual" target="_blank" rel="noopener">Official GOV.UK publication</a>.' +
+          '</div>';
+      }
+
+      roadType.addEventListener("change", renderSignageLookup);
+      schemeType.addEventListener("change", renderSignageLookup);
+      congestion.addEventListener("change", renderSignageLookup);
+      renderSignageLookup();
+    })();
 
     // Start loading both databases as soon as the app opens.
     autoLoadData();
