@@ -1,3 +1,4 @@
+import {directionEvidenceGate} from './carriageway-evidence-gate.mjs';
 import {upstreamChain} from './synthetic-upstream-topology.mjs';
 import {upstreamPoint} from './upstream-distance-prototype.mjs';
 // Synthetic planar metres only. No geographic association or placement permission.
@@ -23,4 +24,19 @@ export function syntheticPosition(links, datumId, datumMetres, offsetMetres) {
   }
   if(!Number.isFinite(datumMetres)||datumMetres<0||datumMetres>datumLength) return fail('invalid-datum-distance');
   return upstreamPoint(vertices,upstreamLength+datumMetres,offsetMetres);
+}
+
+// Evidence must be tied to the exact synthetic datum link and its orientation.
+// The graph is already travel-oriented; reverse digitisation must be normalised elsewhere.
+export function evidenceBoundPosition(links, datumId, datumMetres, offsetMetres, evidence) {
+  const fail=reason=>({status:'unconfirmed',reason,signPlacementAllowed:false});
+  const gate=directionEvidenceGate(evidence);
+  if(gate.status!=='synthetic-trace-candidate') return fail(gate.reason);
+  const datum=Array.isArray(links)?links.find(l=>l?.id===datumId):null;
+  if(!datum || evidence.linkId!==datumId || evidence.road!==datum.road ||
+     evidence.approach!==datum.sourceTravelDirection ||
+     evidence.roadForm!==datum.roadForm ||
+     (evidence.roadForm==='dual' && evidence.linkCarriageway!==datum.carriageway))
+    return fail('evidence-link-mismatch');
+  return syntheticPosition(links,datumId,datumMetres,offsetMetres);
 }
