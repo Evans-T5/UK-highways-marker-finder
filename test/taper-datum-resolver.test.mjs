@@ -21,3 +21,17 @@ assert.equal(resolve([asset,{...asset,OA:'asset-2'}], 'M1','P100/5B').status,'am
 assert.equal(resolve([asset,{...asset,Latitude:'52.1904'}], 'M1','P100/5B').status,'ambiguous');
 assert.equal(resolve([asset,{...asset,LocationType:'SLIP'}], 'M1','P100/5B').status,'ambiguous');
 console.log('Taper datum resolver checks passed');
+
+const provenance=resolve([{...asset,LocationType:'BETWEEN_JUNCTIONS',RecordType:'LINKMP'}],'M1','P100/5B');
+assert.equal(provenance.assetId,'asset-1');
+assert.equal(provenance.locationType,'BETWEEN_JUNCTIONS');
+assert.equal(provenance.recordType,'LINKMP');
+assert.equal(provenance.directionConfirmed,false);
+assert.equal(provenance.signPlacementAllowed,false);
+assert.equal(result.assetId,null);
+assert.equal(result.locationType,null);
+assert.equal(result.recordType,null);
+const slip=resolve([{...asset,LocationType:'SLIP'}],'M1','P100/5B');
+assert.equal(slip.locationType,'SLIP');
+assert.equal(slip.directionConfirmed,false);
+assert.equal(slip.signPlacementAllowed,false);
