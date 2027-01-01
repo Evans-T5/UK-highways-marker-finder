@@ -15,6 +15,16 @@ permissions:
   contents: read
 
 jobs:
+  signing-distance:
+    name: Signing distance conversion checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/signage-distance-normalisation.test.mjs
+
   gps-fallback:
     name: GPS fallback diagnostic gate
     runs-on: ubuntu-latest
