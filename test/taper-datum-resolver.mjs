@@ -20,6 +20,9 @@ export function resolveTaperDatum(rows, road, reference) {
   return { status: 'awaiting-confirmation', source: 'gazetteer', road: targetRoad,
     reference: targetRef, latitude: lat, longitude: lon,
     duplicateCopies: matches.length - 1,
+    assetId: String(row.OA ?? '').trim() || null,
+    locationType: String(row.LocationType ?? '').trim() || null,
+    recordType: String(row.RecordType ?? '').trim() || null,
     carriagewayHint: targetRef.match(/[AB]$/)?.[0] ?? null,
     directionConfirmed: false, signPlacementAllowed: false };
 }
