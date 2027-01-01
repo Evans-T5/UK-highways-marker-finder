@@ -15,6 +15,17 @@ permissions:
   contents: read
 
 jobs:
+  taper-gps:
+    name: Diagnostic GPS comparison checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/taper-gps-crosscheck.test.mjs
+
   upstream-distance:
     name: Synthetic upstream distance checks
     runs-on: ubuntu-latest

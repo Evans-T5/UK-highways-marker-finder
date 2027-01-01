@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {compareTaperGps as compare} from './taper-gps-crosscheck.mjs';
+const datum={status:'awaiting-confirmation',source:'gazetteer',latitude:52,longitude:-1};
+const same=compare(datum,{latitude:52,longitude:-1,accuracyMetres:5});
+assert.equal(same.separationMetres,0);
+assert.equal(same.accuracyMetres,5);
+assert.equal(same.signPlacementAllowed,false);
+assert.equal(same.directionConfirmed,false);
+const near=compare(datum,{latitude:52.001,longitude:-1});
+assert.ok(near.separationMetres>111 && near.separationMetres<112);
+assert.equal(near.markerLatitude,52);
+assert.equal(near.accuracyMetres,null);
+assert.equal(compare(datum,{latitude:'52',longitude:-1}).reason,'invalid-coordinate');
+assert.equal(compare(datum,{latitude:0,longitude:0}).reason,'invalid-coordinate');
+assert.equal(compare(null,{latitude:52,longitude:-1}).reason,'marker-datum-required');
+assert.equal(compare(datum,{latitude:52,longitude:-1,accuracyMetres:-1}).accuracyMetres,null);
+console.log('GPS comparison checks passed');
