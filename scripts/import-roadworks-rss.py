@@ -65,7 +65,7 @@ def plain_text(value):
         value = " ".join(parser.parts)
     except Exception:
         value = re.sub(r"<[^>]*>", " ", value)
-    return re.sub(r"\\s+", " ", html.unescape(value)).strip()
+    return re.sub(r"\s+", " ", html.unescape(value)).strip()
 
 
 def child_text(element, names):
@@ -166,5 +166,5 @@ if __name__ == "__main__":
     output = Path(sys.argv[1] if len(sys.argv) > 1 else "test/data/roadworks-snapshot.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     snapshot = build_snapshot()
-    output.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Wrote {len(snapshot['records'])} records; {sum(s['status'] == 'available' for s in snapshot['sources'])}/{len(snapshot['sources'])} feeds available")
