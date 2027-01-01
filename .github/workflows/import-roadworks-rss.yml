@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/import-roadworks-rss.py"
+      - ".github/workflows/import-roadworks-rss.yml"
   pull_request:
     branches: [main]
     paths:
