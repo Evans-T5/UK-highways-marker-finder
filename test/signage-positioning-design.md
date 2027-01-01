@@ -114,3 +114,20 @@ OSM is not an authoritative highway-asset record. Tag completeness, geometry qua
 - National Highways Network Model OGL dataset record: https://www.data.gov.uk/dataset/a15ee547-8503-4388-a670-ab352ab86f2a/network-model-public
 - OSM carriageway mapping convention: https://wiki.openstreetmap.org/wiki/Highway_classification#Carriageways
 - OSM licence and attribution: https://www.openstreetmap.org/copyright
+
+
+## Sample-data availability and practical pilot area (1 January 2027)
+
+A correction to the initial pilot suggestion: the publicly downloadable OS NGD Transport Network sample is **not available for Mansfield**. OS lists three non-standard 5 km × 5 km sample areas: Sheffield, Newport and Inverness. The Sheffield sample is therefore the nearest published English sample suitable for an initial topology prototype, but it cannot validate the marker-post gazetteer or exact road geometry around Mansfield.
+
+OS NGD Road Link and Road Node are still the strongest technical candidate: Road Link has LineString geometry, start/end node identifiers, road classification and directionality; Road Node records explicitly distinguish physical crossings without connectivity and one-way routing starts/ends. This is the right kind of model for avoiding false connections at flyovers and junctions. It is not, however, a production licence decision.
+
+### Practical pilot sequence
+
+1. Use the publicly downloadable Sheffield OS NGD Transport Network sample to inspect the real Road Link/Road Node schema and build a small topology-only prototype. Do not treat this as evidence of Mansfield coverage.
+2. For a true Mansfield pilot, obtain a customer-specified OS NGD extract under an appropriate Data Exploration Licence or other valid OS Data Hub access. If that is not available, use the National Highways public Network Model only for the SRN segments it actually covers, and OSM as a separately attributed research candidate for non-SRN roads.
+3. National Highways' public dataset is specifically England's Strategic Road Network, published under OGL. It is not a complete all-roads dataset; its initial release also omits speed-limit and smart-motorway information pending validation. Its public record links to a Feature Service, but the live layer schema and link/node topology still need direct inspection before route-matching suitability can be claimed.
+4. Keep the acceptance sample geographically diverse: one motorway dual carriageway, one trunk A-road dual carriageway, one non-trunk dual carriageway if available, and one single-carriageway two-way A-road. Include a grade-separated crossing, a complex interchange, and a junction where the route changes between mainline and slip road.
+5. For each sample, compare the route selected by geometry with the marker-post A/B identity and independently verified travel direction. Do not use the nearest geometric line alone as the route-selection rule.
+
+This supersedes the earlier wording suggesting the public OS NGD sample could be obtained for Mansfield. No data has been imported into the app and no sign-position dots are enabled.
