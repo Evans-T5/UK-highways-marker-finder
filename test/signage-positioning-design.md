@@ -158,3 +158,47 @@ Important remaining checks before route use:
 The official portal currently lists these 29 layers: Node, Link, Access_Restriction, Vehicle_Restriction, Turn_Restriction, Street, Street_Special_Designation_Points, Street_Special_Designation_Lines, Street_Special_Designation_Polygons, Lane, Speed_Limit, Access_Restriction_Reference, Access_Restriction_Inclusion, Access_Restriction_Exemption, Junction, Junction_Reference, Road, Road_Reference, Street_Reference, Turn_Restriction_Reference, Turn_Restriction_Inclusion, Turn_Restriction_Exemption, Vehicle_Restriction_Reference, Vehicle_Node_Restriction_Reference, Vehicle_Restriction_Inclusion, Vehicle_Restriction_Exemption, Street_Interest and Street_Construction.
 
 Although the service catalog lists a Speed_Limit layer, the dataset's summary still states that speed-limit and smart-motorway information was removed pending validation. Do not assume the layer is populated or suitable: inspect its actual records and metadata before use.
+
+
+## National Highways Link/Node schema inspection (1 January 2027)
+
+The live public Feature Service's Link and Node layer definitions have now been inspected directly, rather than relying only on the portal's layer list.
+
+### Link layer (FeatureServer layer 1)
+
+The Link layer is a polyline feature layer. Its published fields include:
+
+- `linkid` (GUID) and `linkref` — stable link identity/reference.
+- `linkcategory` — includes A Road, B Road and Motorway categories.
+- `linkform` — includes Dual Carriageway and other road-form values.
+- `directionality` — coded as Both Directions, In Direction or In Opposite Direction.
+- `direction` — a separate compass/circulation direction attribute.
+- `carriageway` — includes A Carriageway, B Carriageway and exit-slip categories.
+- `startgradeseparation` and `endgradeseparation` — grade-separation values at link ends.
+- `startnode` and `endnode` — required GUID references to Node records.
+- `operationalstate` — includes Open and construction/prospective states.
+- `roadname`, `numberoflanes`, `ownership`, `srn`, and `parentlinkref`.
+
+The layer exposes relationships from Link to Node at both start and end, plus related turn-restriction, access-restriction, road-reference, street-reference, lane and speed-limit records. Its service definition reports a maximum record count of 2,000 and supports JSON, GeoJSON and PBF query formats. Geometry is polyline with Z values; the service reports no M values.
+
+### Node layer (FeatureServer layer 0)
+
+The Node layer is a point feature layer. It exposes:
+
+- `nodeid` (GUID), which is the key referenced by Link start/end nodes.
+- `nodetype`, including Junction, PseudoNode and Roundabout.
+- `junctionnumber1` and `junctionnumber2`.
+- Node relationships back to Link start/end records and to junction-reference records.
+
+### What this establishes — and what it does not
+
+This schema is a strong technical fit for a carriageway-aware routing prototype: it explicitly carries carriageway identity, directionality, start/end connectivity and grade-separation attributes. It is materially more promising than a generic road centreline.
+
+It does **not** yet prove that route tracing is safe. Before use, the prototype must inspect coded-value domains in full, confirm how geometry vertex order relates to start/end nodes and the directionality codes, test whether A/B carriageway labels consistently match the marker-post gazetteer's A/B convention, and validate link transitions at junctions, slip roads, roundabouts and grade-separated crossings. The public layer is a view with a 2,000-record query limit, so extraction must handle pagination/object-ID batching and check whether the downloadable File Geodatabase has equivalent schema and records.
+
+No route engine or sign-position dots should be enabled until those tests pass. The source is currently approved only for a controlled technical evaluation, not as an already validated production routing source.
+
+Official live schema references:
+- Link layer: https://services-eu1.arcgis.com/mZXeBXkkZpekxjXT/ArcGIS/rest/services/Network_Model_Public_view2/FeatureServer/1
+- Node layer: https://services-eu1.arcgis.com/mZXeBXkkZpekxjXT/ArcGIS/rest/services/Network_Model_Public_view2/FeatureServer/0
+- Feature Service: https://services-eu1.arcgis.com/mZXeBXkkZpekxjXT/arcgis/rest/services/Network_Model_Public_view2/FeatureServer
