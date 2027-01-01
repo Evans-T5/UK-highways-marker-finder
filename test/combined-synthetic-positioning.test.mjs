@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {syntheticPosition as pos} from './combined-synthetic-positioning.mjs';
+import {syntheticPosition as pos, evidenceBoundPosition as bound} from './combined-synthetic-positioning.mjs';
 const link=(id,from,to,vertices,extra={})=>({id,from,to,vertices,road:'M1',carriageway:'B',mainline:true,synthetic:true,...extra});
 const a=link('a','0','1',[[0,0],[100,0]]);
 const b=link('b','1','2',[[100,0],[100,100]]);
@@ -28,3 +28,23 @@ for(const [links,datum,offset,reason] of [
  assert.equal(result.signPlacementAllowed,false);
 }
 console.log('Combined synthetic positioning checks passed');
+
+const oriented=network.map(l=>({...l,roadForm:'dual',sourceTravelDirection:'forward'}));
+const evidence={synthetic:true,roadIdentityVerified:true,mainlineVerified:true,uniqueLinkVerified:true,orientationVerified:true,sourceVersionVerified:true,conflict:false,approach:'forward',permittedDirections:['forward'],roadForm:'dual',markerCarriageway:'B',linkCarriageway:'B',carriagewayVerified:true,linkId:'c',road:'M1'};
+const accepted=bound(oriented,'c',50,100,evidence);
+assert.equal(accepted.status,'synthetic-only');
+assert.deepEqual(accepted.point,[100,50]);
+assert.equal(accepted.signPlacementAllowed,false);
+for(const patch of [{linkId:'b'},{road:'M6'},{approach:'reverse',permittedDirections:['reverse']},{markerCarriageway:'A',linkCarriageway:'A'},{roadForm:'single',approachExplicitlyVerified:true}]){
+ const result=bound(oriented,'c',50,100,{...evidence,...patch});
+ assert.equal(result.status,'unconfirmed');
+ assert.equal(result.reason,'evidence-link-mismatch');
+ assert.equal(result.signPlacementAllowed,false);
+}
+for(const patch of [{uniqueLinkVerified:false},{orientationVerified:false},{conflict:true},{synthetic:false}]){
+ const result=bound(oriented,'c',50,100,{...evidence,...patch});
+ assert.equal(result.status,'unconfirmed');
+ assert.equal(result.signPlacementAllowed,false);
+}
+assert.equal(bound(oriented,'c',50,100,null).status,'unconfirmed');
+console.log('Datum-bound direction integration checks passed');
