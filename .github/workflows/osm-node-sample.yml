@@ -14,7 +14,7 @@ jobs:
       - name: Retrieve bounded connected OSM sample
         run: |
           mkdir -p sample
-          for id in 1881099 109034560 528768924 1881100 140307183 153999908; do
+          for id in 109034560 1881099 528768924 4319813 140307165 140307188 140307185 140307183 1881100 153999908; do
             curl --fail --silent --show-error --max-time 30 --max-filesize 2000000 -A 'UK-highways-marker-finder topology research (github.com/Evans-T5/UK-highways-marker-finder)' "https://api.openstreetmap.org/api/0.6/way/$id/full.json" -o "sample/$id.json"
             sleep 2
           done
@@ -52,7 +52,7 @@ jobs:
                   if k in coords:
                       assert (coords[k]['lat'],coords[k]['lon'],coords[k]['version'])==(n['lat'],n['lon'],n['version'])
                   coords[k]=n
-          for ids,side in [([109034560,1881099,528768924],'A'),([140307183,1881100,153999908],'B')]:
+          for ids,side in [([109034560,1881099,528768924],'A'),([4319813,140307165,140307188,140307185,140307183,1881100,153999908],'B')]:
               chain=[ways[i] for i in ids]
               assert all(w['tags'].get('ref')=='M25' and w['tags'].get('highway')=='motorway' and w['tags'].get('oneway')=='yes' and w['tags'].get('carriageway_ref')==side for w in chain)
               assert all(a['nodes'][-1]==b['nodes'][0] for a,b in zip(chain,chain[1:]))
