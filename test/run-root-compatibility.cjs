@@ -164,8 +164,18 @@ function assert(condition, message) {
     assert(href.startsWith("https://www.google.com/maps/dir/?api=1&destination="),
       "A marker result has an unexpected directions URL.");
 
+    // Search results must be keyboard reachable and selectable with Enter.
+    assert(await results.first().getAttribute("role") === "button",
+      "Marker results must expose button semantics for assistive technology.");
+    assert(await results.first().getAttribute("tabindex") === "0",
+      "Marker results must be keyboard focusable.");
+    await results.first().focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() =>
+      document.querySelector("#status")?.textContent.includes("Selected P210/5A on M1")
+    );
+
     // Selecting a marker must retain nearby junction and slip-road information.
-    await results.first().click();
     await page.waitForFunction(() =>
       document.querySelector("#nearby")?.textContent.includes("Fixture Junction")
     );
