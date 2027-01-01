@@ -1,0 +1,37 @@
+name: OSM topology sample
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/osm-node-sample.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve two original OSM ways
+        run: |
+          mkdir -p sample
+          for id in 1881099 1881100; do
+            curl --fail --silent --show-error --max-time 30 --max-filesize 2000000 -A 'UK-highways-marker-finder topology research (github.com/Evans-T5/UK-highways-marker-finder)' "https://api.openstreetmap.org/api/0.6/way/$id/full.json" -o "sample/$id.json"
+            sleep 2
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in Path('sample').glob('*.json'):
+              data=json.loads(p.read_text())
+              ways=[e for e in data['elements'] if e['type']=='way']
+              assert len(ways)==1 and ways[0]['id']==int(p.stem)
+              w=ways[0]
+              nodes={e['id'] for e in data['elements'] if e['type']=='node'}
+              assert len(w['nodes'])>=2 and set(w['nodes'])<=nodes
+              print(json.dumps({'way':w['id'],'version':w['version'],'nodes':len(w['nodes']),'tags':{k:w.get('tags',{}).get(k) for k in ['ref','oneway','carriageway_ref']},'placementAllowed':False}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-topology-sample
+          path: sample/
+          retention-days: 7
