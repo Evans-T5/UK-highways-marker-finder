@@ -15,6 +15,16 @@ permissions:
   contents: read
 
 jobs:
+  gps-fallback:
+    name: GPS fallback diagnostic gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/gps-fallback-gate.test.mjs
+
   m25-network-endpoints:
     name: M25 A282 endpoint reconnaissance
     runs-on: ubuntu-latest
