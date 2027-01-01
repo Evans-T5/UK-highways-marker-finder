@@ -8,11 +8,14 @@ const rows = JSON.parse(execFileSync('python3', ['-c',
 ], {encoding:'utf8', maxBuffer:128*1024*1024}));
 assert.ok(rows.length > 0);
 const groups = new Map();
+const unsupportedPatterns = {}, ambiguousByRoad = {};
+let ambiguousRows=0, identicalCoordinates=0;
+const examples=[];
 const counts = { rows:rows.length, unsupported:0, unique:0, ambiguous:0, invalidCoordinate:0, roads:0 };
 const norm = v => String(v ?? '').trim().toUpperCase();
 for (const row of rows) {
   const road=norm(row.DD), ref=norm(row.BD || row.UserFormat).replace(/^PM\s*/, 'P');
-  if (!road || !/^P\d+\/\d+[AB]?$/.test(ref)) { counts.unsupported++; continue; }
+  if (!road || !/^P\d+\/\d+[AB]?$/.test(ref)) { counts.unsupported++; const pattern=ref.replace(/\d+/g,'#'); unsupportedPatterns[pattern]=(unsupportedPatterns[pattern]||0)+1; continue; }
   if (!groups.has(road)) groups.set(road, new Map());
   const refs=groups.get(road);
   if (!refs.has(ref)) refs.set(ref, []);
@@ -22,7 +25,7 @@ counts.roads=groups.size;
 for (const [road,refs] of groups) {
   for (const [ref,records] of refs) {
     const result=resolveTaperDatum(records,road,ref);
-    if(records.length>1) { assert.equal(result.status,'ambiguous'); counts.ambiguous++; }
+    if(records.length>1) { assert.equal(result.status,'ambiguous'); counts.ambiguous++; ambiguousRows+=records.length; ambiguousByRoad[road]=(ambiguousByRoad[road]||0)+1; if(new Set(records.map(r=>JSON.stringify([r.Latitude,r.Longitude]))).size===1) identicalCoordinates++; if(examples.length<20) examples.push({road,ref,records:records.map(r=>({BD:r.BD,OA:r.OA,LocationType:r.LocationType,RecordType:r.RecordType,Latitude:r.Latitude,Longitude:r.Longitude}))}); }
     else if(result.status==='invalid-coordinate') counts.invalidCoordinate++;
     else {
       assert.equal(result.status,'awaiting-confirmation');
@@ -34,4 +37,5 @@ for (const [road,refs] of groups) {
     }
   }
 }
-console.log(JSON.stringify(counts,null,2));
+assert.equal(counts.rows, counts.unsupported+counts.unique+counts.invalidCoordinate+ambiguousRows);
+console.log(JSON.stringify({...counts,ambiguousRows,identicalCoordinates,unsupportedPatterns,ambiguousByRoad,examples},null,2));
