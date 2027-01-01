@@ -12,6 +12,7 @@ const unsupportedPatterns = {}, ambiguousByRoad = {};
 let ambiguousRows=0, identicalCoordinates=0, exactDuplicateGroups=0, exactDuplicateRows=0;
 const suffixTypes={};
 const examples=[];
+let resolvedDuplicateGroups=0, redundantCopies=0;
 const counts = { rows:rows.length, unsupported:0, unique:0, ambiguous:0, invalidCoordinate:0, roads:0 };
 const norm = v => String(v ?? '').trim().toUpperCase();
 for (const row of rows) {
@@ -26,7 +27,12 @@ counts.roads=groups.size;
 for (const [road,refs] of groups) {
   for (const [ref,records] of refs) {
     const result=resolveTaperDatum(records,road,ref);
-    if(records.length>1) { assert.equal(result.status,'ambiguous'); counts.ambiguous++; ambiguousRows+=records.length; const first=records[0]; if(first.OA && records.every(r=>JSON.stringify(r)===JSON.stringify(first))) {exactDuplicateGroups++; exactDuplicateRows+=records.length;} ambiguousByRoad[road]=(ambiguousByRoad[road]||0)+1; if(new Set(records.map(r=>JSON.stringify([r.Latitude,r.Longitude]))).size===1) identicalCoordinates++; if(examples.length<20) examples.push({road,ref,records:records.map(r=>({BD:r.BD,OA:r.OA,LocationType:r.LocationType,RecordType:r.RecordType,Latitude:r.Latitude,Longitude:r.Longitude}))}); }
+    if(records.length>1 && String(records[0].OA ?? '').trim() && records.every(r=>JSON.stringify(r)===JSON.stringify(records[0]))) {
+      assert.equal(result.status,'awaiting-confirmation');
+      assert.equal(result.duplicateCopies,records.length-1);
+      assert.equal(result.signPlacementAllowed,false);
+      resolvedDuplicateGroups++; redundantCopies+=records.length-1; counts.unique++;
+    } else if(records.length>1) { assert.equal(result.status,'ambiguous'); counts.ambiguous++; ambiguousRows+=records.length; const first=records[0]; if(first.OA && records.every(r=>JSON.stringify(r)===JSON.stringify(first))) {exactDuplicateGroups++; exactDuplicateRows+=records.length;} ambiguousByRoad[road]=(ambiguousByRoad[road]||0)+1; if(new Set(records.map(r=>JSON.stringify([r.Latitude,r.Longitude]))).size===1) identicalCoordinates++; if(examples.length<20) examples.push({road,ref,records:records.map(r=>({BD:r.BD,OA:r.OA,LocationType:r.LocationType,RecordType:r.RecordType,Latitude:r.Latitude,Longitude:r.Longitude}))}); }
     else if(result.status==='invalid-coordinate') counts.invalidCoordinate++;
     else {
       assert.equal(result.status,'awaiting-confirmation');
@@ -38,5 +44,5 @@ for (const [road,refs] of groups) {
     }
   }
 }
-assert.equal(counts.rows, counts.unsupported+counts.unique+counts.invalidCoordinate+ambiguousRows);
-console.log(JSON.stringify({...counts,ambiguousRows,identicalCoordinates,exactDuplicateGroups,exactDuplicateRows,suffixTypes,unsupportedPatterns,ambiguousByRoad,examples},null,2));
+assert.equal(counts.rows, counts.unsupported+counts.unique+counts.invalidCoordinate+ambiguousRows+redundantCopies);
+console.log(JSON.stringify({...counts,resolvedDuplicateGroups,redundantCopies,ambiguousRows,identicalCoordinates,exactDuplicateGroups,exactDuplicateRows,suffixTypes,unsupportedPatterns,ambiguousByRoad,examples},null,2));
