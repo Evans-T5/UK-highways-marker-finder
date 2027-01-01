@@ -1,0 +1,21 @@
+import {relaxedSequence} from './relaxed-signing-sequence.mjs';
+import {markerChainageLookup} from './marker-chainage-lookup.mjs';
+import {positioningMethod} from './positioning-method.mjs';
+export function markerSigningSequence(rows,road,reference,direction,input,evidence) {
+ const fail=reason=>({status:'unconfirmed',reason,signPlacementAllowed:false});
+ if(positioningMethod(evidence).method!=='marker'||evidence.directionVerified!==true||evidence.roadVerified!==true||evidence.carriagewayVerified!==true||evidence.chainageDirection!==direction) return fail('marker-evidence-incomplete');
+ if(typeof road!=='string'||!/^M\d+$/.test(road.trim().toUpperCase())) return fail('outside-motorway-trial');
+ const sequence=relaxedSequence(input);
+ if(sequence.status!=='diagnostic-only') return fail(sequence.reason);
+ const signs=[],assets=new Set();
+ for(const sign of sequence.signs) {
+  const result=markerChainageLookup(rows,road,reference,sign.upstreamMetres,direction);
+  if(result.status!=='nominal-records-only') return fail(result.reason);
+  for(const p of result.brackets) {
+   if(assets.has(p.assetId)) return fail('reused-sign-asset');
+   assets.add(p.assetId);
+  }
+  signs.push({...sign,brackets:result.brackets});
+ }
+ return {status:'nominal-records-only',road,reference,direction,signs,signPlacementAllowed:false};
+}
