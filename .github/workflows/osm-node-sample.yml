@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Retrieve two original OSM ways
+      - name: Retrieve bounded connected OSM sample
         run: |
           mkdir -p sample
-          for id in 1881099 1881100; do
+          for id in 1881099 109034560 528768924 1881100 140307183 153999908; do
             curl --fail --silent --show-error --max-time 30 --max-filesize 2000000 -A 'UK-highways-marker-finder topology research (github.com/Evans-T5/UK-highways-marker-finder)' "https://api.openstreetmap.org/api/0.6/way/$id/full.json" -o "sample/$id.json"
             sleep 2
           done
@@ -29,6 +29,14 @@ jobs:
               nodes={e['id'] for e in data['elements'] if e['type']=='node'}
               assert len(w['nodes'])>=2 and set(w['nodes'])<=nodes
               print(json.dumps({'way':w['id'],'version':w['version'],'nodes':len(w['nodes']),'tags':{k:w.get('tags',{}).get(k) for k in ['ref','oneway','carriageway_ref']},'placementAllowed':False}))
+          ways={}
+          for p in Path('sample').glob('*.json'):
+              w=next(e for e in json.loads(p.read_text())['elements'] if e['type']=='way')
+              ways[w['id']]=w
+          for a in ways.values():
+              for b in ways.values():
+                  if a['id']!=b['id'] and a['nodes'][-1]==b['nodes'][0]:
+                      print(json.dumps({'from':a['id'],'to':b['id'],'sharedNode':a['nodes'][-1],'sameRoad':a['tags'].get('ref')==b['tags'].get('ref'),'sameSide':a['tags'].get('carriageway_ref')==b['tags'].get('carriageway_ref'),'placementAllowed':False}))
           PY
       - uses: actions/upload-artifact@v4
         with:
