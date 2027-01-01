@@ -107,6 +107,26 @@ jobs:
               results.sort(key=lambda x:x['stationMetres'])
               Path('sample',f'projection-{side}.report').write_text(json.dumps(results,indent=2))
               print(json.dumps({'side':side,'projected':len(results),'boundaryCount':sum(x['boundary'] for x in results),'examples':results[:3],'associationVerified':False,'placementAllowed':False}))
+          # Arbitrary test offsets, NOT Chapter 8 sign distances.
+          for side in ['A','B']:
+              report=json.loads(Path('sample',f'projection-{side}.report').read_text())
+              interior=[p for p in report if not p['boundary']]
+              assert interior
+              datum=max(interior,key=lambda p:p['stationMetres'])
+              assert sum(p['reference']==datum['reference'] for p in report)==1
+              trials=[]
+              for offset in [100,200,500,1000,2000,5000]:
+                  target=datum['stationMetres']-offset
+                  if target<=0:
+                      trials.append({'offsetMetres':offset,'status':'outside-sample'})
+                      continue
+                  upstream=[p for p in interior if p['stationMetres']<datum['stationMetres']]
+                  if not upstream:
+                      trials.append({'offsetMetres':offset,'status':'no-candidate'})
+                      continue
+                  nearest=min(upstream,key=lambda p:abs(p['stationMetres']-target))
+                  trials.append({'offsetMetres':offset,'status':'diagnostic-only','targetStation':round(target,2),'candidate':nearest['reference'],'stationResidual':round(nearest['stationMetres']-target,2)})
+              print(json.dumps({'side':side,'testDatum':datum['reference'],'offsetTrials':trials,'placementAllowed':False}))
           PY
       - uses: actions/upload-artifact@v4
         with:
