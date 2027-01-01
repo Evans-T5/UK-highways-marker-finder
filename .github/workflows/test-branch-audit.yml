@@ -15,6 +15,57 @@ permissions:
   contents: read
 
 jobs:
+  relaxed-positioning:
+    name: Relaxed synthetic positioning integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/relaxed-positioning-integration.test.mjs
+
+  relaxed-sequence:
+    name: Relaxed signing trial sequence checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/relaxed-signing-sequence.test.mjs
+
+  signing-distance:
+    name: Signing distance conversion checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/signage-distance-normalisation.test.mjs
+
+  gps-fallback:
+    name: GPS fallback diagnostic gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/gps-fallback-gate.test.mjs
+
+  m25-network-endpoints:
+    name: M25 A282 endpoint reconnaissance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/m25-network-endpoint-audit.mjs
+
   combined-positioning:
     name: Combined synthetic positioning checks
     runs-on: ubuntu-latest

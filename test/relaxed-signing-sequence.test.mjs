@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {relaxedSequence} from './relaxed-signing-sequence.mjs';
+const input={roadType:'dualNSL',scheme:'relaxation',congestion:false,arrangement:'trial-relaxed-motorway-closure'};
+const result=relaxedSequence(input);
+assert.equal(result.status,'diagnostic-only');
+assert.deepEqual(result.signs.map(s=>s.upstreamMetres),[1609.344,800,600,400,200]);
+assert.equal(result.taperMetres,0);
+assert.equal(result.signPlacementAllowed,false);
+for(const patch of [{roadType:'single50'},{roadType:'dual60'},{roadType:'dualNSLHardShoulder'},{scheme:'standard'},{congestion:true},{congestion:undefined},{arrangement:'unknown'}]) assert.equal(relaxedSequence({...input,...patch}).status,'unconfirmed');
+console.log('Relaxed signing trial sequence checks passed');

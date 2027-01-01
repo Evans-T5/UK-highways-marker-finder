@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {gpsFallbackGate as gate} from './gps-fallback-gate.mjs';
+const e={markerAvailability:'confirmed-no-suitable-marker',latitude:52,longitude:-1,accuracyMetres:5,datumVerified:true,roadVerified:true,directionVerified:true,uniquePathVerified:true,coverageVerified:true,roadForm:'dual',carriagewayVerified:true,conflict:false};
+assert.equal(gate(e).status,'diagnostic-only');
+assert.equal(gate({...e,roadForm:'single',carriagewayVerified:false}).status,'diagnostic-only');
+for(const markerAvailability of ['available','unknown','ambiguous','data-unavailable']) assert.equal(gate({...e,markerAvailability}).status,'unconfirmed');
+for(const k of ['datumVerified','roadVerified','directionVerified','uniquePathVerified','coverageVerified','carriagewayVerified']) assert.equal(gate({...e,[k]:false}).status,'unconfirmed');
+for(const patch of [{latitude:0},{longitude:NaN},{accuracyMetres:null},{accuracyMetres:-1},{roadForm:'unknown'},{conflict:true}]) assert.equal(gate({...e,...patch}).status,'unconfirmed');
+assert.equal(gate(e).signPlacementAllowed,false);
+console.log('GPS fallback diagnostic gate checks passed');
