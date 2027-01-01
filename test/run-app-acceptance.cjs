@@ -62,6 +62,23 @@ function assert(condition, message) {
     assert(csvStatus.includes("89,520 marker posts"), "Marker CSV did not load the expected 89,520 records: " + csvStatus);
     assert(geoStatus.includes("30 of 30 files"), "Not all 30 map files loaded: " + geoStatus);
 
+    // Experimental taper lookup: exact road and carriageway, no sign placement.
+    const taper = async (road, ref, expected) => {
+      await page.locator("#taperRoad").fill(road);
+      await page.locator("#taperReference").fill(ref);
+      await page.locator("#locateTaper").click();
+      await page.waitForFunction(expected => document.querySelector("#taperStatus").textContent.includes(expected), expected);
+      assert((await page.locator("#taperStatus").textContent()).includes("Sign placement disabled"), "Taper lookup must not authorise placement.");
+    };
+    await taper("M1", "PM 210/5A", "M1 P210/5A");
+    assert((await page.locator("#taperStatus").textContent()).includes("Carriageway hint: A"), "Wrong carriageway hint.");
+    await page.locator("#taperReference").fill("P210/5B");
+    assert((await page.locator("#taperStatus").textContent()).includes("Locate the start of taper again"), "Stale taper result retained.");
+    await taper("M1", "P469/B", "invalid-input");
+    await taper("A1", "P43/6B", "ambiguous");
+    await taper("A1", "P56/1A", "A1 P56/1A");
+    await taper("NOT-A-ROAD", "P210/5A", "not-found");
+
     const search = async (reference, road = "") => {
       await page.locator("#markerSearch").fill(reference);
       await page.locator("#roadSearch").fill(road);

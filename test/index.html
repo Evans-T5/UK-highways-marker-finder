@@ -730,6 +730,15 @@
       </div>
     </div>
 
+    <fieldset>
+      <legend>Start of taper — experimental location lookup</legend>
+      <div class="calculator-grid">
+        <div class="calculator-field"><label for="taperRoad">Road</label><input id="taperRoad" placeholder="M1" autocomplete="off"></div>
+        <div class="calculator-field"><label for="taperReference">Marker post</label><input id="taperReference" placeholder="PM 100/5B" autocomplete="off"></div>
+      </div>
+      <button type="button" id="locateTaper">Locate start of taper</button>
+      <p id="taperStatus" aria-live="polite" class="small">Enter the road and marker-post reference. No sign positions will be generated.</p>
+    </fieldset>
     <div id="signageCalculatorResults" aria-live="polite">
       <p class="small">Select the road category to display the Table A1.1 values.</p>
     </div>
@@ -1034,6 +1043,7 @@
     // --------------------------------------------------
 
     let markerPosts = [];
+    let taperRawRows = null;
     let junctions = [];
     let slipRoads = [];
     let mainlineRoads = [];
@@ -1133,6 +1143,7 @@
 
           complete: function (result) {
             markerPosts = [];
+            taperRawRows = result.errors.length ? null : result.data;
 
             result.data.forEach(function (row) {
               const lat = Number(getField(row, "Latitude"));
@@ -2592,6 +2603,37 @@
       schemeType.addEventListener("change", renderSignageLookup);
       congestion.addEventListener("change", renderSignageLookup);
       renderSignageLookup();
+    })();
+
+    // Experimental lookup only; never authorises sign placement.
+    (() => {
+      const road = document.getElementById("taperRoad");
+      const ref = document.getElementById("taperReference");
+      const status = document.getElementById("taperStatus");
+      let revision = 0;
+      for (const input of [road, ref]) input.addEventListener("input", () => {
+        revision++;
+        status.textContent = "Location not confirmed. Locate the start of taper again.";
+      });
+      document.getElementById("locateTaper").addEventListener("click", async () => {
+        const request = ++revision;
+        status.textContent = "Checking marker-post database...";
+        try {
+          const {resolveTaperDatum} = await import("./taper-datum-resolver.mjs");
+          if (request !== revision) return;
+          const result = resolveTaperDatum(taperRawRows, road.value, ref.value);
+          if (result.status === "awaiting-confirmation") {
+            status.textContent = result.road + " " + result.reference +
+              " | GPS: " + result.latitude.toFixed(6) + ", " + result.longitude.toFixed(6) +
+              " | Carriageway hint: " + (result.carriagewayHint || "unknown") +
+              ". Direction and location require confirmation. Sign placement disabled.";
+          } else {
+            status.textContent = "Location not confirmed (" + result.status + "). Sign placement disabled.";
+          }
+        } catch {
+          if (request === revision) status.textContent = "Location lookup unavailable. Sign placement disabled.";
+        }
+      });
     })();
 
     // Start loading both databases as soon as the app opens.
