@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {nominalChainage as run} from './nominal-marker-chainage.mjs';
+for(const [d,ref] of [[800,'P18/0A'],[600,'P18/2A'],[400,'P18/4A'],[200,'P18/6A']]) assert.deepEqual(run('P18/8A',d,'increasing').brackets,[{reference:ref,nominalOffsetMetres:0}]);
+const mile=run('P18/8A',1609.344,'increasing');
+assert.deepEqual(mile.brackets.map(x=>x.reference),['P17/1A','P17/2A']);
+assert.ok(Math.abs(mile.brackets[1].nominalOffsetMetres+9.344)<1e-8);
+assert.equal(run('PM100/5B',800,'decreasing').brackets[0].reference,'P101/3B');
+assert.equal(run('P18/8A',200,'unknown').status,'unconfirmed');
+assert.equal(run('P0/0A',200,'increasing').status,'unconfirmed');
+assert.equal(run('P18/10A',200,'increasing').status,'unconfirmed');
+assert.equal(mile.signPlacementAllowed,false);
+console.log('Nominal marker arithmetic checks passed');
