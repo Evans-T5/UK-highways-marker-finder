@@ -390,6 +390,66 @@
       background: #f5faff;
     }
 
+    .roadworks-live-status {
+      margin: 12px 0;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blue);
+      border-radius: 8px;
+      background: #f5faff;
+      font-size: 12px;
+    }
+
+    .roadworks-live-status[data-state="partial"],
+    .roadworks-live-status[data-state="unavailable"],
+    .roadworks-live-status[data-state="stale"] {
+      border-left-color: var(--orange);
+      background: #fff8e8;
+    }
+
+    .roadworks-feed-grid,
+    .roadworks-record-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .roadworks-feed,
+    .roadworks-record {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      overflow-wrap: anywhere;
+    }
+
+    .roadworks-feed h4,
+    .roadworks-record h4 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 13px;
+    }
+
+    .roadworks-feed p,
+    .roadworks-record p {
+      margin: 5px 0;
+      font-size: 12px;
+    }
+
+    .roadworks-feed a,
+    .roadworks-record a {
+      color: var(--blue-dark);
+      font-weight: 700;
+      text-underline-offset: 3px;
+    }
+
+    .roadworks-record-meta {
+      color: var(--muted);
+      font-size: 10px !important;
+    }
+
     .panel {
       margin: 0 0 15px;
       padding: 20px;
@@ -597,7 +657,11 @@
 
   <section class="panel" id="roadworks-sources" aria-labelledby="roadworks-sources-heading">
     <h3 id="roadworks-sources-heading">Roadworks Information — official data sources</h3>
-    <p class="small">The first step is to establish reliable, lawful source feeds. These official services have different coverage and update schedules; they must remain clearly identified rather than being presented as one complete live UK feed.</p>
+    <p class="small">Public roadworks updates from the connected official feeds. Coverage is limited and the data is not a complete UK roadworks service.</p>
+    <div id="roadworksLiveStatus" class="roadworks-live-status" data-state="loading" role="status" aria-live="polite">Loading the latest published roadworks snapshot…</div>
+    <div id="roadworksFeedGrid" class="roadworks-feed-grid" aria-label="Roadworks feed status"></div>
+    <div id="roadworksRecordList" class="roadworks-record-list" aria-label="Latest roadworks updates"></div>
+    <p class="guidance-note"><strong>Important:</strong> A missing, stale or unavailable feed is not evidence that a road is clear. These initial feeds cover Wales motorway and trunk roads, and Northern Ireland trunk roads/motorways plus Greater Belfast. They do not provide complete local-road coverage across the UK. Locations and map pins are not inferred where the source supplies no coordinates.</p>
     <div class="guidance-grid">
       <article class="guidance-card">
         <h4>England — local roads and utility works</h4>
@@ -824,6 +888,110 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
   <script>
+    // --------------------------------------------------
+    // ROADWORKS PUBLIC SNAPSHOT
+    // --------------------------------------------------
+    (function initialiseRoadworksSnapshot() {
+      const statusBox = document.getElementById("roadworksLiveStatus");
+      const feedGrid = document.getElementById("roadworksFeedGrid");
+      const recordList = document.getElementById("roadworksRecordList");
+      if (!statusBox || !feedGrid || !recordList) return;
+
+      const safeDate = function (value) {
+        if (!value) return "Not supplied";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "Not supplied" : date.toLocaleString();
+      };
+      const isStale = function (value, maxAgeMinutes) {
+        const time = Date.parse(value || "");
+        return !Number.isFinite(time) || Date.now() - time > maxAgeMinutes * 60000;
+      };
+      const addText = function (parent, tag, text, className) {
+        const element = document.createElement(tag);
+        element.textContent = text || "";
+        if (className) element.className = className;
+        parent.appendChild(element);
+        return element;
+      };
+      const addSafeLink = function (parent, value, label) {
+        try {
+          const url = new URL(value);
+          if (url.protocol !== "https:" && url.protocol !== "http:") return;
+          const link = document.createElement("a");
+          link.href = url.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = label;
+          parent.appendChild(link);
+        } catch (_) {}
+      };
+      const render = function (data) {
+        if (!data || data.schemaVersion !== 1 || !Array.isArray(data.sources) || !Array.isArray(data.records)) {
+          throw new Error("The published snapshot has an unexpected format.");
+        }
+        const snapshotStale = isStale(data.generatedAt, 45);
+        const overall = ["available", "partial", "unavailable"].includes(data.overallStatus)
+          ? data.overallStatus : "unavailable";
+        statusBox.dataset.state = snapshotStale ? "stale" : overall;
+        const headline = snapshotStale ? "Roadworks snapshot is out of date"
+          : overall === "available" ? "Connected feeds checked successfully"
+          : overall === "partial" ? "Some roadworks feeds are unavailable"
+          : "Roadworks feeds are currently unavailable";
+        statusBox.replaceChildren();
+        addText(statusBox, "strong", headline);
+        addText(statusBox, "p", "Snapshot generated: " + safeDate(data.generatedAt));
+        addText(statusBox, "p", "This is a scheduled snapshot, not a live traffic service. Unavailable sources and missing records must never be interpreted as a clear road.");
+
+        feedGrid.replaceChildren();
+        data.sources.forEach(function (source) {
+          const card = document.createElement("article");
+          card.className = "roadworks-feed";
+          addText(card, "h4", source.name || "Unnamed source");
+          const sourceStale = isStale(source.checkedAt, 45);
+          const sourceState = source.status === "available" && !sourceStale
+            ? "Available" : source.status === "available" ? "Last check is stale" : "Unavailable";
+          addText(card, "p", "Status: " + sourceState);
+          addText(card, "p", "Coverage: " + (source.coverage || "Not specified"));
+          addText(card, "p", "Last checked: " + safeDate(source.checkedAt));
+          if (source.status === "available") addText(card, "p", "Updates in snapshot: " + Number(source.recordCount || 0));
+          if (source.error) addText(card, "p", source.error);
+          addSafeLink(card, source.url, "Open source feed");
+          feedGrid.appendChild(card);
+        });
+
+        recordList.replaceChildren();
+        const records = data.records.slice(0, 40);
+        if (!records.length) {
+          addText(recordList, "p", "No roadworks records are currently available from these feeds. This does not mean roads are clear.");
+          return;
+        }
+        records.forEach(function (record) {
+          const card = document.createElement("article");
+          card.className = "roadworks-record";
+          addText(card, "h4", record.title || "Roadworks update");
+          if (record.description) addText(card, "p", record.description);
+          addText(card, "p", (record.nation || "UK") + " · " + (record.sourceName || "Official source"), "roadworks-record-meta");
+          if (record.published) addText(card, "p", "Published: " + record.published, "roadworks-record-meta");
+          if (record.attribution) addText(card, "p", "Attribution: " + record.attribution, "roadworks-record-meta");
+          addSafeLink(card, record.link, "View original update");
+          recordList.appendChild(card);
+        });
+      };
+
+      fetch("data/roadworks-snapshot.json", { cache: "no-store" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("Snapshot not published yet (HTTP " + response.status + ").");
+          return response.json();
+        })
+        .then(render)
+        .catch(function (error) {
+          statusBox.dataset.state = "unavailable";
+          statusBox.textContent = "Roadworks data is unavailable: " + error.message + " This is not evidence that any road is clear.";
+          feedGrid.replaceChildren();
+          recordList.replaceChildren();
+        });
+    })();
+
     // --------------------------------------------------
     // CHAPTER 8 GUIDANCE LIBRARY SEARCH
     // --------------------------------------------------
