@@ -738,6 +738,12 @@
       </div>
       <button type="button" id="locateTaper">Locate start of taper</button>
       <p id="taperStatus" aria-live="polite" class="small">Enter the road and marker-post reference. No sign positions will be generated.</p>
+      <div class="calculator-grid">
+        <div class="calculator-field"><label for="taperGpsLat">Independent GPS latitude (optional)</label><input id="taperGpsLat" inputmode="decimal"></div>
+        <div class="calculator-field"><label for="taperGpsLon">Independent GPS longitude (optional)</label><input id="taperGpsLon" inputmode="decimal"></div>
+      </div>
+      <button type="button" id="compareTaperGps">Compare GPS with marker post</button>
+      <p id="taperGpsStatus" class="small" aria-live="polite">GPS comparison only. Enter coordinates measured at the taper, not your current location unless you are at the taper.</p>
     </fieldset>
     <div id="signageCalculatorResults" aria-live="polite">
       <p class="small">Select the road category to display the Table A1.1 values.</p>
@@ -2611,18 +2617,30 @@
       const ref = document.getElementById("taperReference");
       const status = document.getElementById("taperStatus");
       let revision = 0;
+      let candidate = null;
+      const gpsLat = document.getElementById("taperGpsLat");
+      const gpsLon = document.getElementById("taperGpsLon");
+      const gpsStatus = document.getElementById("taperGpsStatus");
+      let gpsRevision = 0;
+      const clearGps = () => { gpsRevision++; gpsStatus.textContent = "GPS comparison not confirmed."; };
+      for (const input of [gpsLat, gpsLon]) input.addEventListener("input", clearGps);
       for (const input of [road, ref]) input.addEventListener("input", () => {
         revision++;
+        candidate = null;
+        clearGps();
         status.textContent = "Location not confirmed. Locate the start of taper again.";
       });
       document.getElementById("locateTaper").addEventListener("click", async () => {
         const request = ++revision;
+        candidate = null;
+        clearGps();
         status.textContent = "Checking marker-post database...";
         try {
           const {resolveTaperDatum} = await import("./taper-datum-resolver.mjs");
           if (request !== revision) return;
           const result = resolveTaperDatum(taperRawRows, road.value, ref.value);
           if (result.status === "awaiting-confirmation") {
+            candidate = result;
             status.textContent = result.road + " " + result.reference +
               " | GPS: " + result.latitude.toFixed(6) + ", " + result.longitude.toFixed(6) +
               " | Carriageway hint: " + (result.carriagewayHint || "unknown") +
@@ -2632,6 +2650,27 @@
           }
         } catch {
           if (request === revision) status.textContent = "Location lookup unavailable. Sign placement disabled.";
+        }
+      });
+      document.getElementById("compareTaperGps").addEventListener("click", async () => {
+        const request = ++gpsRevision;
+        if (!candidate) {
+          gpsStatus.textContent = "Locate a unique marker post first. Sign placement disabled.";
+          return;
+        }
+        if (!gpsLat.value.trim() || !gpsLon.value.trim()) {
+          gpsStatus.textContent = "Enter both GPS coordinates. Sign placement disabled.";
+          return;
+        }
+        try {
+          const {compareTaperGps} = await import("./taper-gps-crosscheck.mjs");
+          if (request !== gpsRevision) return;
+          const result = compareTaperGps(candidate, {latitude:Number(gpsLat.value),longitude:Number(gpsLon.value)});
+          gpsStatus.textContent = result.status === "comparison-only"
+            ? "GPS separation: " + Math.round(result.separationMetres) + " m. Marker datum unchanged. GPS accuracy and carriageway unconfirmed. Sign placement disabled."
+            : "GPS comparison unavailable (" + result.reason + "). Sign placement disabled.";
+        } catch {
+          if (request === gpsRevision) gpsStatus.textContent = "GPS comparison unavailable. Sign placement disabled.";
         }
       });
     })();
