@@ -24,22 +24,7 @@ SOURCES = [
         "url": "https://traffic.wales/feeds/roadworks/rss.xml",
         "attribution": "Traffic Wales",
     },
-    {
-        "id": "ni-trunk-roadworks",
-        "name": "TrafficWatchNI — trunk roads and motorways",
-        "nation": "Northern Ireland",
-        "coverage": "Trunk roads and motorways across Northern Ireland",
-        "url": "https://rss.trafficwatchni.com/trafficwatchni_roadworks_rss.xml",
-        "attribution": "DfI Traffic Information and Control Centre",
-    },
-    {
-        "id": "ni-greater-belfast-roadworks",
-        "name": "TrafficWatchNI — Greater Belfast road works",
-        "nation": "Northern Ireland",
-        "coverage": "All roads in the Greater Belfast area",
-        "url": "https://rss.trafficwatchni.com/trafficwatchni_roadworks_belfast_rss.xml",
-        "attribution": "DfI Traffic Information and Control Centre",
-    },
+
 ]
 
 MAX_BYTES = 5 * 1024 * 1024

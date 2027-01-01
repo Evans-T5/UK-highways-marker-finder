@@ -657,11 +657,11 @@
 
   <section class="panel" id="roadworks-sources" aria-labelledby="roadworks-sources-heading">
     <h3 id="roadworks-sources-heading">Roadworks Information — official data sources</h3>
-    <p class="small">Public roadworks updates from the connected official feeds. Coverage is limited and the data is not a complete UK roadworks service.</p>
+    <p class="small">Public roadworks updates for the areas covered by the connected official sources. This module is focused on England, Wales and Scotland; coverage is not yet complete.</p>
     <div id="roadworksLiveStatus" class="roadworks-live-status" data-state="loading" role="status" aria-live="polite">Loading the latest published roadworks snapshot…</div>
     <div id="roadworksFeedGrid" class="roadworks-feed-grid" aria-label="Roadworks feed status"></div>
     <div id="roadworksRecordList" class="roadworks-record-list" aria-label="Latest roadworks updates"></div>
-    <p class="guidance-note"><strong>Important:</strong> A missing, stale or unavailable feed is not evidence that a road is clear. These initial feeds cover Wales motorway and trunk roads, and Northern Ireland trunk roads/motorways plus Greater Belfast. They do not provide complete local-road coverage across the UK. Locations and map pins are not inferred where the source supplies no coordinates.</p>
+    <p class="guidance-note"><strong>Important:</strong> A missing, stale or unavailable feed is not evidence that a road is clear. The connected feed currently covers Wales motorway and trunk roads only. England and Scotland sources are being assessed; this is not yet complete coverage. Locations and map pins are not inferred where the source supplies no coordinates.</p>
     <div class="guidance-grid">
       <article class="guidance-card">
         <h4>England — local roads and utility works</h4>
@@ -687,15 +687,9 @@
         <p class="small">RSS updates every five minutes. It does not cover every local road; source attribution and terms apply.</p>
         <a href="https://traffic.wales/rss" target="_blank" rel="noopener">Traffic Wales RSS feeds</a>
       </article>
-      <article class="guidance-card">
-        <h4>Northern Ireland — roadworks and traffic</h4>
-        <p>TransportNI / TrafficWatchNI publishes RSS traffic information, including roadworks, incidents and events. Published feed descriptions identify coverage limitations, including a separate Greater Belfast feed.</p>
-        <p class="small">Feed terms must be checked before integration. Update cadence and geographic coverage will be displayed separately in the app.</p>
-        <a href="https://www.data.gov.uk/dataset/75842be9-20af-43f2-be9c-22897c125080/live-traffic-information-from-transportni" target="_blank" rel="noopener">TransportNI feed information</a>
-      </article>
     </div>
     <div class="guidance-note">
-      <strong>Integration status:</strong> Source research and coverage mapping only. No live feed is connected yet. API keys and secrets must never be placed in this public website. The planned design is a scheduled secure importer that publishes a sanitised data snapshot, with per-source timestamps, feed-health warnings and links back to the original authority records.
+      <strong>Integration status:</strong> The Wales RSS feed is connected through a scheduled importer and publishes a sanitised snapshot. England and Scotland integrations remain under assessment. API keys and secrets must never be placed in this public website; any future authenticated sources must use a secure server-side process.
     </div>
     <div class="guidance-related">
       <h4>What the finished module will show</h4>

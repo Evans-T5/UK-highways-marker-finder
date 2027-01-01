@@ -19,6 +19,10 @@ class RoadworksRssTests(unittest.TestCase):
             "attribution": "Test authority",
         }
 
+    def test_configured_sources_exclude_northern_ireland(self):
+        self.assertEqual([source["nation"] for source in module.SOURCES], ["Wales"])
+        self.assertTrue(all("Northern Ireland" not in source["name"] for source in module.SOURCES))
+
     def test_rss_item_is_converted_to_plain_text(self):
         payload = b"""<?xml version="1.0"?>
         <rss version="2.0"><channel><item>
