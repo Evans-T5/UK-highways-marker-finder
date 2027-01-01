@@ -94,6 +94,141 @@
       font-size: 11px;
     }
 
+    .module-section {
+      margin: 0 0 16px;
+    }
+
+    .module-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 11px;
+    }
+
+    .module-eyebrow {
+      margin: 0 0 3px;
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .module-heading h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(19px, 3vw, 23px);
+      line-height: 1.2;
+    }
+
+    .module-note {
+      margin: 0 0 2px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 10px;
+    }
+
+    .module-card {
+      display: flex;
+      min-width: 0;
+      min-height: 104px;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      box-shadow: 0 3px 12px rgba(16, 43, 70, .045);
+    }
+
+    .module-card.active {
+      border-color: #8bb8d9;
+      border-left: 4px solid var(--blue);
+      background: #f5faff;
+    }
+
+    .module-card.planned {
+      background: #f7f9fb;
+      color: #536475;
+    }
+
+    .module-card.active:hover {
+      border-color: var(--blue);
+      background: #edf6fd;
+    }
+
+    .module-card:focus-visible {
+      outline: 3px solid var(--orange);
+      outline-offset: 3px;
+    }
+
+    .module-icon {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      place-items: center;
+      border-radius: 9px;
+      background: #e5f0f8;
+      font-size: 19px;
+    }
+
+    .module-card.planned .module-icon {
+      background: #e9edf1;
+      filter: grayscale(.55);
+    }
+
+    .module-copy {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .module-copy strong {
+      color: var(--navy);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .module-card.planned .module-copy strong {
+      color: #42566a;
+    }
+
+    .module-copy small {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .module-status {
+      align-self: flex-start;
+      flex: 0 0 auto;
+      padding: 3px 7px;
+      border-radius: 20px;
+      background: #dcecf8;
+      color: #145786;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .35px;
+      text-transform: uppercase;
+    }
+
+    .module-card.planned .module-status {
+      background: #e7ebef;
+      color: #596a79;
+    }
+
     .panel {
       margin: 0 0 15px;
       padding: 20px;
@@ -242,8 +377,65 @@
     <p id="buildVersion"><strong>TEST BUILD:</strong> JUNCTION MATCH CHECK 24 NOV 2026</p>
   </header>
 
-  <div class="panel">
-    <h3>Automatic data loading</h3>
+  <section class="module-section" aria-labelledby="module-heading">
+    <div class="module-heading">
+      <div>
+        <p class="module-eyebrow">UK Traffic Manager</p>
+        <h2 id="module-heading">Your traffic management tools</h2>
+      </div>
+      <p class="module-note">One place for your highway work</p>
+    </div>
+
+    <div class="module-grid">
+      <a class="module-card active" href="#marker-finder" aria-current="page">
+        <span class="module-icon" aria-hidden="true">📍</span>
+        <span class="module-copy">
+          <strong>Marker Post &amp; Junction Finder</strong>
+          <small>Find marker posts, junctions and nearby road information.</small>
+        </span>
+        <span class="module-status">Available</span>
+      </a>
+
+      <article class="module-card planned" aria-label="Signage and advance warning calculator, planned">
+        <span class="module-icon" aria-hidden="true">🚧</span>
+        <span class="module-copy">
+          <strong>Signage &amp; Advance Warning</strong>
+          <small>Work out sign positions and advance warning distances.</small>
+        </span>
+        <span class="module-status">Planned</span>
+      </article>
+
+      <article class="module-card planned" aria-label="Traffic management and lane closures, planned">
+        <span class="module-icon" aria-hidden="true">🛣️</span>
+        <span class="module-copy">
+          <strong>Traffic Management &amp; Lane Closures</strong>
+          <small>Plan lane closures and traffic management layouts.</small>
+        </span>
+        <span class="module-status">Planned</span>
+      </article>
+
+      <article class="module-card planned" aria-label="Roadworks information, planned">
+        <span class="module-icon" aria-hidden="true">🗺️</span>
+        <span class="module-copy">
+          <strong>Roadworks Information</strong>
+          <small>Bring relevant roadworks information into one view.</small>
+        </span>
+        <span class="module-status">Planned</span>
+      </article>
+
+      <article class="module-card planned" aria-label="Chapter 8 guidance library, planned">
+        <span class="module-icon" aria-hidden="true">📘</span>
+        <span class="module-copy">
+          <strong>Chapter 8 Guidance Library</strong>
+          <small>Find practical traffic-signing and safety guidance.</small>
+        </span>
+        <span class="module-status">Planned</span>
+      </article>
+    </div>
+  </section>
+
+  <div class="panel" id="data-loading-panel">
+    <h3>Automatic data loading · Test diagnostics</h3>
     <div id="csvMessage">Connecting to marker-post database...</div>
     <div id="geoMessage">Connecting to junction and slip-road data...</div>
     <p class="small">The databases load automatically when the app opens. An internet connection is required.</p>
