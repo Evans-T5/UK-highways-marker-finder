@@ -15,6 +15,17 @@ permissions:
   contents: read
 
 jobs:
+  m25-network-endpoints:
+    name: M25 A282 endpoint reconnaissance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/m25-network-endpoint-audit.mjs
+
   combined-positioning:
     name: Combined synthetic positioning checks
     runs-on: ubuntu-latest
