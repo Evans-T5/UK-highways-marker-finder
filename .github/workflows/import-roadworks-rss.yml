@@ -50,7 +50,8 @@ jobs:
           from pathlib import Path
           data = json.loads(Path("test/data/roadworks-snapshot.json").read_text(encoding="utf-8"))
           assert data.get("schemaVersion") == 1
-          assert isinstance(data.get("sources"), list) and len(data["sources"]) == 3
+          assert isinstance(data.get("sources"), list) and len(data["sources"]) == 1
+          assert data["sources"][0].get("nation") == "Wales"
           assert isinstance(data.get("records"), list)
           assert all(item.get("status") in ("available", "unavailable") for item in data["sources"])
           assert all(item.get("coordinates") is None for item in data["records"])
