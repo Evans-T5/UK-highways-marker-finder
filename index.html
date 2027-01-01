@@ -73,6 +73,12 @@
 
     .result:hover { background: #edf5fc; }
 
+    /* Keep keyboard focus clearly visible when navigating search results. */
+    input:focus-visible, button:focus-visible, .result:focus-visible {
+      outline: 3px solid #f0a000;
+      outline-offset: 2px;
+    }
+
     .small {
       font-size: 13px;
       color: #555;
@@ -1235,6 +1241,9 @@
       matches.forEach(function (post) {
         const item = document.createElement("div");
         item.className = "result";
+        item.setAttribute("role", "button");
+        item.tabIndex = 0;
+        item.setAttribute("aria-label", "Select " + post.reference + " on " + post.road);
 
         const title = document.createElement("strong");
         title.textContent = post.reference;
@@ -1263,9 +1272,18 @@
 
         item.appendChild(directions);
 
-        item.addEventListener("click", function () {
+        function selectResult() {
           showMarker(post);
           setStatus("Selected " + post.reference + " on " + post.road);
+        }
+
+        item.addEventListener("click", selectResult);
+        item.addEventListener("keydown", function (event) {
+          if (event.target !== item && event.target.closest("a")) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectResult();
+          }
         });
 
         results.appendChild(item);
