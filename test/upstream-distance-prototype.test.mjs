@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {upstreamPoint as locate} from './upstream-distance-prototype.mjs';
+const path=[[0,0],[100,0],[100,100]];
+assert.deepEqual(locate(path,200,150).point,[50,0]);
+assert.deepEqual(locate(path,200,50).point,[100,50]);
+assert.deepEqual(locate(path,200,100).point,[100,0]);
+assert.deepEqual(locate(path,200,200).point,[0,0]);
+assert.deepEqual(locate(path,200,0).point,[100,100]);
+assert.equal(locate(path,200,201).reason,'outside-path');
+assert.equal(locate(path,201,0).reason,'outside-path');
+assert.equal(locate(path,200,-1).reason,'invalid-distance');
+assert.equal(locate([[0,0],[0,0]],0,0).reason,'invalid-segment');
+assert.equal(locate([[0,0],[NaN,0]],0,0).reason,'invalid-geometry');
+assert.equal(locate(path,200,150).signPlacementAllowed,false);
+console.log('Synthetic upstream distance checks passed');
