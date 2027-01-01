@@ -26,6 +26,17 @@ jobs:
           node-version: 20
       - run: node test/synthetic-upstream-topology.test.mjs
 
+  carriageway-evidence:
+    name: Synthetic carriageway evidence checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/carriageway-evidence-gate.test.mjs
+
   taper-gps:
     name: Diagnostic GPS comparison checks
     runs-on: ubuntu-latest
