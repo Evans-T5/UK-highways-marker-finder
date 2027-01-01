@@ -26,9 +26,9 @@ assert(rootHtml.includes("distanceToLine(lat, lon, coordinates, bounds, maxDista
   "Line-distance helper must support bounded exact-distance checks.");
 assert(rootHtml.includes("Math.max(Math.abs(lat), Math.abs(bounds.minLat), Math.abs(bounds.maxLat))"),
   "Longitude prefilter must use a conservative scale across the full line latitude range.");
-assert((rootHtml.match(/bounds: getLineBounds\\(path\\)/g) || []).length >= 2,
+assert((rootHtml.match(/bounds: getLineBounds\(path\)/g) || []).length >= 2,
   "Manual and automatic slip-road sections must store conservative bounds.");
-assert(rootHtml.includes("road.bounds,\\n          150"),
+assert(rootHtml.includes("road.bounds,\n          150"),
   "Nearby slip-road display must use the safe 150m bounds prefilter.");
 
 function assert(condition, message) {
