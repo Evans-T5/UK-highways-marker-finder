@@ -1,7 +1,8 @@
 // Diagnostic only. Evidence flags must eventually come from independently verified sources.
 export function gpsFallbackGate(e) {
  const fail=reason=>({status:'unconfirmed',reason,signPlacementAllowed:false});
- if(!e || e.markerAvailability!=='confirmed-no-suitable-marker') return fail('marker-first');
+ if(!e || !['confirmed-no-suitable-marker','confirmed-not-visible'].includes(e.markerAvailability)) return fail('marker-first');
+ if(e.fallbackConfirmed!==true) return fail('fallback-unconfirmed');
  if(!Number.isFinite(e.latitude)||!Number.isFinite(e.longitude)||e.latitude<49||e.latitude>61||e.longitude< -9||e.longitude>3) return fail('invalid-coordinate');
  if(!Number.isFinite(e.accuracyMetres)||e.accuracyMetres<0) return fail('accuracy-unknown');
  for(const k of ['datumVerified','roadVerified','directionVerified','uniquePathVerified','coverageVerified']) if(e[k]!==true) return fail(k);
