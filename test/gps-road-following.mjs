@@ -129,6 +129,17 @@ export function gpsRoadTrace(evidence, network, offsetMetres) {
   });
   for(let i=0;i<corridor.length;i++) {
     const p=corridor[i];
+    // Adjacent segments may share their endpoint, but must not reverse
+    // back along the same line (overlap hidden by the adjacency exception).
+    if(i+1<corridor.length) {
+      const q=corridor[i+1];
+      const u=[p.a[0]-p.b[0],p.a[1]-p.b[1]];
+      const v=[q.b[0]-q.a[0],q.b[1]-q.a[1]];
+      const cross=u[0]*v[1]-u[1]*v[0],dot=u[0]*v[0]+u[1]*v[1];
+      const tolerance=64*Number.EPSILON*Math.hypot(...u)*Math.hypot(...v);
+      if(!Number.isFinite(cross)||!Number.isFinite(dot)||!Number.isFinite(tolerance)||
+         (Math.abs(cross)<=tolerance&&dot>0)) return fail('corridor-backtracking');
+    }
     for(let j=i+2;j<corridor.length;j++) {
       const q=corridor[j];
       if(intersects(p.a,p.b,q.a,q.b)) return fail('corridor-self-crossing');
