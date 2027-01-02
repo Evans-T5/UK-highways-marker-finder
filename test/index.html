@@ -738,6 +738,12 @@
       </div>
       <button type="button" id="locateTaper">Locate start of taper</button>
       <p id="taperStatus" aria-live="polite" class="small">Enter the road and marker-post reference. No sign positions will be generated.</p>
+      <div class="calculator-field">
+        <label for="previewDirection">Assumed chainage direction (test only)</label>
+        <select id="previewDirection"><option value="">Select direction</option><option value="increasing">Increasing marker numbers</option><option value="decreasing">Decreasing marker numbers</option></select>
+      </div>
+      <button type="button" id="previewSigning">Preview nominal marker references (test only)</button>
+      <div id="previewSigningStatus" class="small" aria-live="polite">Diagnostic preview only — not verified sign positions.</div>
       <div class="calculator-grid">
         <div class="calculator-field"><label for="taperGpsLat">Independent GPS latitude (optional)</label><input id="taperGpsLat" inputmode="decimal"></div>
         <div class="calculator-field"><label for="taperGpsLon">Independent GPS longitude (optional)</label><input id="taperGpsLon" inputmode="decimal"></div>
@@ -2622,6 +2628,54 @@
       const gpsLon = document.getElementById("taperGpsLon");
       const gpsStatus = document.getElementById("taperGpsStatus");
       let gpsRevision = 0;
+      const preview = document.getElementById("previewSigningStatus");
+      const direction = document.getElementById("previewDirection");
+      let previewRevision = 0;
+      const clearPreview = () => { previewRevision++; preview.textContent = "Diagnostic preview only — not verified sign positions."; };
+      for (const id of ["taperRoad","taperReference","previewDirection","signageRoadType","signageSchemeType","signageCongestion","locateTaper"]) {
+        const el = document.getElementById(id);
+        el.addEventListener(id === "locateTaper" ? "click" : "input", clearPreview);
+        el.addEventListener("change", clearPreview);
+      }
+      document.getElementById("previewSigning").addEventListener("click", async () => {
+        const request = ++previewRevision;
+        const datum = candidate;
+        const assumed = direction.value;
+        preview.textContent = "Checking nominal references...";
+        if (!datum || !/^M\d+$/.test(datum.road) || !datum.carriagewayHint || !assumed ||
+            document.getElementById("signageRoadType").value !== "dualNSL" ||
+            document.getElementById("signageSchemeType").value !== "relaxation" ||
+            document.getElementById("signageCongestion").checked) {
+          preview.textContent = "Preview unavailable: locate a unique motorway marker, select an assumed direction and relaxed NSL dual carriageway without congestion.";
+          return;
+        }
+        try {
+          const {markerChainageLookup} = await import("./marker-chainage-lookup.mjs");
+          if (request !== previewRevision) return;
+          const distances = [1609.344,800,600,400,200];
+          const results = distances.map(d => markerChainageLookup(taperRawRows,datum.road,datum.reference,d,assumed));
+          if (results.some(x => x.status !== "nominal-records-only")) {
+            preview.textContent = "Preview unavailable: one or more marker records unconfirmed. No GPS substitution.";
+            return;
+          }
+          const assets = results.flatMap(x => x.brackets.map(p => p.assetId));
+          if (new Set(assets).size !== assets.length) {
+            preview.textContent = "Preview unavailable: repeated marker asset.";
+            return;
+          }
+          const list = document.createElement("ul");
+          results.forEach((result,i) => {
+            const li = document.createElement("li");
+            li.textContent = (i === 0 ? "1 mile" : distances[i]+" m") + ": " + result.brackets.map(p => p.reference+" (nominal offset "+p.nominalOffsetMetres.toFixed(1)+" m)").join(" / ");
+            list.append(li);
+          });
+          preview.textContent = "TEST ONLY — assumed direction, unverified trial sequence and nominal chainage. Not for setting out signs. "+datum.road+" "+datum.reference;
+          preview.append(list);
+        } catch {
+          if (request === previewRevision) preview.textContent = "Diagnostic preview unavailable.";
+        }
+      });
+
       const clearGps = () => { gpsRevision++; gpsStatus.textContent = "GPS comparison not confirmed."; };
       for (const input of [gpsLat, gpsLon]) input.addEventListener("input", clearGps);
       for (const input of [road, ref]) input.addEventListener("input", () => {
