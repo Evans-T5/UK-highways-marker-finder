@@ -229,6 +229,26 @@
       color: #596a79;
     }
 
+    #signage-calculator fieldset, #signage-calculator .calculator-field {
+      min-width: 0;
+      margin-inline: 0;
+    }
+    #signage-calculator legend { max-width: 100%; }
+    #signage-calculator button { white-space: normal; min-height: 48px; }
+    #previewSigningStatus { margin-block: 12px; overflow-wrap: anywhere; }
+    #previewSigningStatus ul { list-style: none; padding: 0; }
+    #previewSigningStatus li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+    #previewSigningStatus strong { display: block; color: var(--ink); }
+    @media (max-width: 540px) {
+      #signage-calculator .calculator-grid, #signage-calculator .calculator-results {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #signage-calculator :is(input:not([type=checkbox]), select, button) {
+        width: 100%; min-width: 0; font-size: 16px;
+      }
+      #signage-calculator .small, #signage-calculator label { font-size: 14px; }
+    }
+
     .calculator-panel {
       border-top: 4px solid var(--orange);
     }
@@ -738,6 +758,16 @@
       </div>
       <button type="button" id="locateTaper">Locate start of taper</button>
       <p id="taperStatus" aria-live="polite" class="small">Enter the road and marker-post reference. No sign positions will be generated.</p>
+      <div class="calculator-field">
+        <label for="previewDirection">Assumed chainage direction (test only)</label>
+        <select id="previewDirection"><option value="">Select direction</option><option value="increasing">Increasing marker numbers</option><option value="decreasing">Decreasing marker numbers</option></select>
+      </div>
+      <label class="calculator-check">
+        <input type="checkbox" id="trialArrangement">
+        Test the unverified relaxed motorway closure sequence. This is not an approved layout.
+      </label>
+      <button type="button" id="previewSigning">Preview nominal marker references (test only)</button>
+      <div id="previewSigningStatus" class="small" aria-live="polite">Diagnostic preview only — not verified sign positions.</div>
       <div class="calculator-grid">
         <div class="calculator-field"><label for="taperGpsLat">Independent GPS latitude (optional)</label><input id="taperGpsLat" inputmode="decimal"></div>
         <div class="calculator-field"><label for="taperGpsLon">Independent GPS longitude (optional)</label><input id="taperGpsLon" inputmode="decimal"></div>
@@ -2576,12 +2606,16 @@
         schemeType.disabled = !relaxationAllowed;
         if (!relaxationAllowed) schemeType.value = "standard";
 
+        if (relaxationAllowed && schemeType.value === "relaxation" && congestion.checked) {
+          output.innerHTML = '<p class="calculator-notes"><strong>Relaxation unavailable in this trial.</strong> Congestion is selected. Review the standard provision and queue risk. Check traffic flow, works duration, visibility, weather, risk assessment and the applicable plan against <a href="https://assets.publishing.service.gov.uk/media/6af1b68efcf06b4d956c99b6/traffic-sign-manual-chapter-8.pdf#page=23" target="_blank" rel="noopener">Chapter 8, section 2.3</a>.</p>';
+          return;
+        }
         let siting = data.siting;
         let basis = "Standard Table A1.1 value";
 
         if (schemeType.value === "relaxation" && relaxationAllowed) {
           siting = data.relaxationSiting;
-          basis = "Table A1.1 relaxation value";
+          basis = "Table A1.1 relaxation value. Check low flows, duration, sight lines, weather, risk assessment and plan eligibility under section 2.3.";
         } else if (congestion.checked && data.congestionSiting) {
           siting = data.congestionSiting;
           basis = "Standard value where congestion is likely";
@@ -2622,9 +2656,87 @@
       const gpsLon = document.getElementById("taperGpsLon");
       const gpsStatus = document.getElementById("taperGpsStatus");
       let gpsRevision = 0;
+      const preview = document.getElementById("previewSigningStatus");
+      const direction = document.getElementById("previewDirection");
+      const trial = document.getElementById("trialArrangement");
+      const category = document.getElementById("signageRoadType");
+      const scheme = document.getElementById("signageSchemeType");
+      const congestion = document.getElementById("signageCongestion");
+      let locatedInputs;
+      const markerInputs = () => JSON.stringify([road.value, ref.value]);
+      const snapshot = () => JSON.stringify([markerInputs(), direction.value, trial.checked,
+        category.value, scheme.value, congestion.checked, gpsLat.value, gpsLon.value]);
+      let previewRevision = 0;
+      function clearPreview() {
+        previewRevision++;
+        preview.textContent = "Diagnostic preview only — not verified sign positions.";
+      }
+      function onEdit(controls, handler) {
+        for (const control of controls) {
+          control.addEventListener("input", handler);
+          control.addEventListener("change", handler);
+        }
+      }
+      onEdit([direction, trial, category, scheme, congestion], clearPreview);
+      document.getElementById("previewSigning").addEventListener("click", async () => {
+        const request = ++previewRevision;
+        const datum = candidate;
+        const before = snapshot();
+        if (!datum || markerInputs() !== locatedInputs) {
+          preview.textContent = "Locate a unique marker post first. GPS cannot replace a marker in this preview.";
+          return;
+        }
+        if (gpsLat.value.trim() || gpsLon.value.trim()) {
+          preview.textContent = "GPS comparison is separate. Resolve any discrepancy before continuing. No sign placement.";
+          return;
+        }
+        if (!direction.value || !trial.checked) {
+          preview.textContent = "Choose an assumed direction and select the test sequence first.";
+          return;
+        }
+        preview.textContent = "Checking nominal references...";
+        try {
+          const {nominalSigningPreview} = await import("./marker-signing-sequence.mjs");
+          if (request !== previewRevision) return;
+          if (snapshot() !== before || candidate !== datum) return clearPreview();
+          const result = nominalSigningPreview(taperRawRows, datum.road, datum.reference, direction.value, {
+            roadType: category.value, scheme: scheme.value, congestion: congestion.checked,
+            arrangement: "trial-relaxed-motorway-closure"
+          });
+          if (result.status !== "nominal-records-only" || result.signPlacementAllowed !== false) {
+            preview.textContent = result.reason === "outside-trial-scope"
+              ? "Trial requires dual carriageway NSL, relaxation and no congestion."
+              : "Preview unavailable. Motorway marker records unconfirmed. No GPS substitution.";
+            return;
+          }
+          const list = document.createElement("ul");
+          for (const sign of result.signs) {
+            const li = document.createElement("li");
+            const label = document.createElement("strong");
+            label.textContent = sign.label;
+            li.append(label);
+            for (const post of sign.brackets) {
+              const line = document.createElement("div");
+              const offset = post.nominalOffsetMetres;
+              line.textContent = post.reference + " (" + (offset > 0 ? "+" : "") + offset.toFixed(1) + " m)";
+              li.append(line);
+            }
+            list.append(li);
+          }
+          preview.textContent = "TEST ONLY — not for setting out signs. " + datum.road + " " + datum.reference +
+            ". Assumed " + direction.value + " chainage. Unverified trial. Nominal offsets from each post: + towards higher numbers, − towards lower.";
+          preview.append(list);
+        } catch {
+          if (request === previewRevision) preview.textContent = "Diagnostic preview unavailable.";
+        }
+      });
+
       const clearGps = () => { gpsRevision++; gpsStatus.textContent = "GPS comparison not confirmed."; };
-      for (const input of [gpsLat, gpsLon]) input.addEventListener("input", clearGps);
-      for (const input of [road, ref]) input.addEventListener("input", () => {
+      onEdit([gpsLat, gpsLon], () => { clearGps(); clearPreview(); });
+      onEdit([road, ref], () => {
+        clearPreview();
+        direction.value = "";
+        trial.checked = false;
         revision++;
         candidate = null;
         clearGps();
@@ -2632,12 +2744,14 @@
       });
       document.getElementById("locateTaper").addEventListener("click", async () => {
         const request = ++revision;
+        clearPreview();
+        locatedInputs = markerInputs();
         candidate = null;
         clearGps();
         status.textContent = "Checking marker-post database...";
         try {
           const {resolveTaperDatum} = await import("./taper-datum-resolver.mjs");
-          if (request !== revision) return;
+          if (request !== revision || markerInputs() !== locatedInputs) return;
           const result = resolveTaperDatum(taperRawRows, road.value, ref.value);
           if (result.status === "awaiting-confirmation") {
             candidate = result;
@@ -2653,8 +2767,9 @@
         }
       });
       document.getElementById("compareTaperGps").addEventListener("click", async () => {
+        clearPreview();
         const request = ++gpsRevision;
-        if (!candidate) {
+        if (!candidate || markerInputs() !== locatedInputs) {
           gpsStatus.textContent = "Locate a unique marker post first. Sign placement disabled.";
           return;
         }
