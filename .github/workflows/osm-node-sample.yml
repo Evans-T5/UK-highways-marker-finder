@@ -1,0 +1,155 @@
+name: OSM topology sample
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/osm-node-sample.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve bounded connected OSM sample
+        run: |
+          mkdir -p sample
+          for id in 109034560 1881099 528768924 4319813 140307165 140307188 140307185 140307183 1881100 153999908; do
+            curl --fail --silent --show-error --max-time 30 --max-filesize 2000000 -A 'UK-highways-marker-finder topology research (github.com/Evans-T5/UK-highways-marker-finder)' "https://api.openstreetmap.org/api/0.6/way/$id/full.json" -o "sample/$id.json"
+            sleep 2
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in Path('sample').glob('*.json'):
+              data=json.loads(p.read_text())
+              ways=[e for e in data['elements'] if e['type']=='way']
+              assert len(ways)==1 and ways[0]['id']==int(p.stem)
+              w=ways[0]
+              nodes={e['id'] for e in data['elements'] if e['type']=='node'}
+              assert len(w['nodes'])>=2 and set(w['nodes'])<=nodes
+              print(json.dumps({'way':w['id'],'version':w['version'],'nodes':len(w['nodes']),'tags':{k:w.get('tags',{}).get(k) for k in ['ref','oneway','carriageway_ref']},'placementAllowed':False}))
+          ways={}
+          for p in Path('sample').glob('*.json'):
+              w=next(e for e in json.loads(p.read_text())['elements'] if e['type']=='way')
+              ways[w['id']]=w
+          for a in ways.values():
+              for b in ways.values():
+                  if a['id']!=b['id'] and a['nodes'][-1]==b['nodes'][0]:
+                      print(json.dumps({'from':a['id'],'to':b['id'],'sharedNode':a['nodes'][-1],'sameRoad':a['tags'].get('ref')==b['tags'].get('ref'),'sameSide':a['tags'].get('carriageway_ref')==b['tags'].get('carriageway_ref'),'placementAllowed':False}))
+          import math
+          def metres(a,b):
+              p,q=map(math.radians,[a['lat'],b['lat']])
+              d=q-p
+              l=math.radians(b['lon']-a['lon'])
+              h=math.sin(d/2)**2+math.cos(p)*math.cos(q)*math.sin(l/2)**2
+              return 6371000*2*math.asin(math.sqrt(min(1,max(0,h))))
+          coords={}
+          for p in Path('sample').glob('*.json'):
+              for n in json.loads(p.read_text())['elements']:
+                  if n['type']!='node': continue
+                  k=n['id']
+                  if k in coords:
+                      assert (coords[k]['lat'],coords[k]['lon'],coords[k]['version'])==(n['lat'],n['lon'],n['version'])
+                  coords[k]=n
+          for ids,side in [([109034560,1881099,528768924],'A'),([4319813,140307165,140307188,140307185,140307183,1881100,153999908],'B')]:
+              chain=[ways[i] for i in ids]
+              assert all(w['tags'].get('ref')=='M25' and w['tags'].get('highway')=='motorway' and w['tags'].get('oneway')=='yes' and w['tags'].get('carriageway_ref')==side for w in chain)
+              assert all(a['nodes'][-1]==b['nodes'][0] for a,b in zip(chain,chain[1:]))
+              lengths=[sum(metres(coords[a],coords[b]) for a,b in zip(w['nodes'],w['nodes'][1:])) for w in chain]
+              assert all(math.isfinite(x) and x>0 for x in lengths)
+              print(json.dumps({'side':side,'lengthsMetres':lengths,'totalMetres':sum(lengths),'placementAllowed':False}))
+          import csv
+          rows=list(csv.DictReader(open('Gazetteer_All_Mposts_with_GPS.csv',encoding='utf-8-sig')))
+          for ids,side in [([109034560,1881099,528768924],'A'),([4319813,140307165,140307188,140307185,140307183,1881100,153999908],'B')]:
+              chain=[ways[i] for i in ids]
+              vertices=[coords[n] for w in chain for n in w['nodes']]
+              lo,hi=min(n['lat'] for n in vertices),max(n['lat'] for n in vertices)
+              west,east=min(n['lon'] for n in vertices),max(n['lon'] for n in vertices)
+              candidates=[]
+              for row in rows:
+                  if row['DD']!='M25' or not row['BD'].endswith(side): continue
+                  try: lat,lon=float(row['Latitude']),float(row['Longitude'])
+                  except (ValueError,TypeError): continue
+                  if lo-.001<=lat<=hi+.001 and west-.002<=lon<=east+.002:
+                      candidates.append({'reference':row['BD'],'asset':row['OA'],'locationType':row['LocationType']})
+              print(json.dumps({'side':side,'boundingBoxCandidates':len(candidates),'examples':candidates[:5],'associationVerified':False,'placementAllowed':False}))
+          # Local tangent-plane projection is diagnostic only; no acceptance threshold.
+          for ids,side in [([109034560,1881099,528768924],'A'),([4319813,140307165,140307188,140307185,140307183,1881100,153999908],'B')]:
+              ns=[n for i,wid in enumerate(ids) for n in ways[wid]['nodes'][int(i>0):]]
+              vs=[coords[n] for n in ns]
+              origin=vs[0]
+              def xy(lat,lon):
+                  return (6371000*math.radians(lon-origin['lon'])*math.cos(math.radians(origin['lat'])),6371000*math.radians(lat-origin['lat']))
+              points=[xy(n['lat'],n['lon']) for n in vs]
+              segments=[]
+              along=0
+              for a,b in zip(points,points[1:]):
+                  dx,dy=b[0]-a[0],b[1]-a[1]
+                  length=math.hypot(dx,dy)
+                  assert length>0
+                  segments.append((a,dx,dy,length,along))
+                  along+=length
+              results=[]
+              for row in rows:
+                  if row['DD']!='M25' or not row['BD'].endswith(side): continue
+                  try: lat,lon=float(row['Latitude']),float(row['Longitude'])
+                  except (ValueError,TypeError): continue
+                  if not (min(n['lat'] for n in vs)-.001<=lat<=max(n['lat'] for n in vs)+.001 and min(n['lon'] for n in vs)-.002<=lon<=max(n['lon'] for n in vs)+.002): continue
+                  x,y=xy(lat,lon)
+                  choices=[]
+                  for a,dx,dy,length,start in segments:
+                      t=max(0,min(1,((x-a[0])*dx+(y-a[1])*dy)/length**2))
+                      choices.append((math.hypot(x-a[0]-t*dx,y-a[1]-t*dy),start+t*length))
+                  cross,station=min(choices)
+                  results.append({'reference':row['BD'],'asset':row['OA'],'crossTrackMetres':round(cross,2),'stationMetres':station,'boundary':station==0 or station==along})
+              Path('sample',f'path-{side}.report').write_text(json.dumps({'origin':{'lat':origin['lat'],'lon':origin['lon']},'points':points,'length':along}))
+              results.sort(key=lambda x:x['stationMetres'])
+              Path('sample',f'projection-{side}.report').write_text(json.dumps(results,indent=2))
+              print(json.dumps({'side':side,'projected':len(results),'boundaryCount':sum(x['boundary'] for x in results),'examples':results[:3],'associationVerified':False,'placementAllowed':False}))
+          # User-specified trial sequence; not a verified Chapter 8 layout.
+          for side in ['A','B']:
+              report=json.loads(Path('sample',f'projection-{side}.report').read_text())
+              interior=[p for p in report if not p['boundary']]
+              assert interior
+              datum=max(interior,key=lambda p:p['stationMetres'])
+              assert sum(p['reference']==datum['reference'] for p in report)==1
+              path=json.loads(Path('sample',f'path-{side}.report').read_text())
+              def target_coordinate(station):
+                  remaining=station
+                  for a,b in zip(path['points'],path['points'][1:]):
+                      length=math.dist(a,b)
+                      if remaining<=length:
+                          t=remaining/length
+                          x,y=[a[i]+t*(b[i]-a[i]) for i in range(2)]
+                          o=path['origin']
+                          return {'latitude':o['lat']+math.degrees(y/6371000),'longitude':o['lon']+math.degrees(x/(6371000*math.cos(math.radians(o['lat']))))}
+                      remaining-=length
+                  raise ValueError('outside path')
+              trials=[]
+              for offset in [1609.344,800,600,400,200]:
+                  target=datum['stationMetres']-offset
+                  if target<=0:
+                      trials.append({'offsetMetres':offset,'status':'outside-sample'})
+                      continue
+                  upstream=[p for p in interior if p['stationMetres']<datum['stationMetres']]
+                  if not upstream:
+                      trials.append({'offsetMetres':offset,'status':'no-candidate'})
+                      continue
+                  ranked=sorted(upstream,key=lambda p:abs(p['stationMetres']-target))
+                  nearest=ranked[0]
+                  if len(ranked)>1 and math.isclose(abs(ranked[1]['stationMetres']-target),abs(nearest['stationMetres']-target),rel_tol=0,abs_tol=1e-6):
+                      trials.append({'offsetMetres':offset,'status':'ambiguous-candidate'})
+                      continue
+                  if sum(p['reference']==nearest['reference'] for p in report)!=1:
+                      trials.append({'offsetMetres':offset,'status':'duplicate-candidate'})
+                      continue
+                  trials.append({'offsetMetres':offset,'status':'diagnostic-only','targetStation':round(target,2),'candidate':nearest['reference'],'stationResidual':round(nearest['stationMetres']-target,2),'targetCoordinate':target_coordinate(target),'markerToTargetMetres':round(target-nearest['stationMetres'],2)})
+              print(json.dumps({'side':side,'testDatum':datum['reference'],'offsetTrials':trials,'completeDiagnosticSequence':all(t['status']=='diagnostic-only' for t in trials),'placementAllowed':False}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-topology-sample
+          path: sample/
+          retention-days: 7
