@@ -135,3 +135,13 @@ for (const vertices of [null,[],[[1,2]],[[1,1],[1,1]],[[1,2],,[3,4]],[[1,2],[3,]
   reject(run({}, {links:[a,b,c,{...parallel,vertices}]}));
 
 console.log('Synthetic GPS road-following checks passed');
+
+// A crossing far from the GPS fix must not silently pass.
+reject(run({}, {links:[a,b,c,link('cross','x','y',[[-100,-120],[-100,-80]])]}),'corridor-crossing');
+reject(run({}, {links:[a,b,c,link('touch','x','y',[[-100,-120],[-100,-98]])]}),'corridor-crossing');
+reject(run({}, {links:[a,b,c,link('overlap','x','y',[[-120,-98],[-80,-98]])]}),'corridor-crossing');
+
+// Adjacent reversal is not an ordinary shared endpoint.
+reject(run({}, {links:[a,b,{...c,vertices:[[-50,2],[50,2],[25,2]]}]}),'corridor-backtracking');
+// Nonadjacent segments crossing on the same link.
+reject(run({}, {links:[a,b,{...c,vertices:[[-50,2],[50,2],[50,30],[25,-10]]}]}),'corridor-self-crossing');
