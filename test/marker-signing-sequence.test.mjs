@@ -3,7 +3,7 @@ import {markerSigningSequence as run} from './marker-signing-sequence.mjs';
 const input={roadType:'dualNSL',scheme:'relaxation',congestion:false,arrangement:'trial-relaxed-motorway-closure'};
 const evidence={conflict:false,markerAvailability:'usable',markerDatumVerified:true,directionVerified:true,roadVerified:true,carriagewayVerified:true,chainageDirection:'increasing'};
 const refs=['P18/8A','P17/1A','P17/2A','P18/0A','P18/2A','P18/4A','P18/6A'];
-const rows=refs.map(BD=>({BD,DD:'M25',OA:BD,Latitude:51.35,Longitude:0.15,RecordType:'LINKMP'}));
+const rows=refs.map((BD,i)=>({BD,DD:'M25',OA:BD,Latitude:51.35+i/1000,Longitude:0.15,RecordType:'LINKMP',LocationType:'BETWEEN_JUNCTIONS'}));
 const calc=(r=rows,e=evidence,i=input)=>run(r,'M25',refs[0],'increasing',i,e);
 const result=calc();
 assert.equal(result.status,'nominal-records-only');
