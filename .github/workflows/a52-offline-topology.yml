@@ -1,0 +1,84 @@
+name: A52 offline topology audit
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/a52-offline-topology.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  topology:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: a52-network-sample
+          run-id: 53345411990
+          github-token: ${{ github.token }}
+          path: sample
+      - run: |
+          python - <<'PY'
+          import json,hashlib,collections,math
+          from pathlib import Path
+          raw=Path('sample/network.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='2fdee1fa980997173cfc9945c329e11b5f5c238ab9380fffc340041a1f462c9a'
+          d=json.loads(raw)
+          nodes={e['id']:e for e in d['elements'] if e['type']=='node'}
+          ways=[e for e in d['elements'] if e['type']=='way']
+          a52=[w for w in ways if 'A52' in [s.strip() for s in w.get('tags',{}).get('ref','').split(';')] and w.get('tags',{}).get('highway') in ('trunk','primary','secondary','motorway')]
+          assert len(a52)==72
+          incoming=collections.defaultdict(list)
+          outgoing=collections.defaultdict(list)
+          for w in a52:
+              if w['tags'].get('oneway')=='yes':
+                  incoming[w['nodes'][-1]].append(w['id'])
+                  outgoing[w['nodes'][0]].append(w['id'])
+          counts=collections.Counter()
+          for w in a52:
+              if w['tags'].get('oneway')!='yes':
+                  counts['direction_not_explicit']+=1
+                  continue
+              n=len(incoming[w['nodes'][0]])
+              counts['unique_predecessor' if n==1 else 'missing_predecessor' if n==0 else 'ambiguous_predecessor']+=1
+          shared=collections.defaultdict(set)
+          for w in ways:
+              for n in w['nodes']: shared[n].add(w['id'])
+          ids={w['id'] for w in a52}
+          junctions={n for w in a52 for n in w['nodes'] if shared[n]-ids}
+          print(json.dumps({'counts':dict(counts),'nodesSharedWithOtherHighways':len(junctions),'explicitCarriagewayTags':sum('carriageway_ref' in w['tags'] for w in a52),'placementAllowed':False,'limitations':'Endpoint hypotheses only; no turn restrictions, grade or physical carriageway validation. Missing oneway is not proof of bidirectionality.'}))
+          # Measure only unambiguous directed endpoint chains; no geographic sign output.
+          byid={w['id']:w for w in a52}
+          def length(w):
+              total=0
+              for a,b in zip(w['nodes'],w['nodes'][1:]):
+                  p,q=nodes[a],nodes[b]
+                  lat1,lat2=math.radians(p['lat']),math.radians(q['lat'])
+                  h=math.sin((lat2-lat1)/2)**2+math.cos(lat1)*math.cos(lat2)*math.sin(math.radians(q['lon']-p['lon'])/2)**2
+                  total+=6371000*2*math.asin(math.sqrt(min(1,max(0,h))))
+              return total
+          lengths={i:length(w) for i,w in byid.items()}
+          assert all(math.isfinite(v) and v>0 for v in lengths.values())
+          trials=[]
+          for w in a52:
+              if w['tags'].get('oneway')!='yes': continue
+              chain=[w['id']]
+              total=lengths[w['id']]/2
+              reason='boundary'
+              while total<1609.344:
+                  current=byid[chain[-1]]
+                  n=current['nodes'][0]
+                  prev=incoming[n]
+                  if len(prev)!=1 or len(outgoing[n])!=1:
+                      reason='ambiguous_or_missing_endpoint'
+                      break
+                  if prev[0] in chain:
+                      reason='cycle'
+                      break
+                  chain.append(prev[0])
+                  total+=lengths[prev[0]]
+              if total>=1609.344: reason='distance_available'
+              trials.append((reason,total,len(chain)))
+          print(json.dumps({'midpointTrials':len(trials),'outcomes':dict(collections.Counter(t[0] for t in trials)),'maxHypotheticalUpstreamMetres':round(max(t[1] for t in trials),2),'maxLinks':max(t[2] for t in trials),'placementAllowed':False,'limitations':'Hypothetical midpoints, endpoint continuity only; no verified route, direction or sign coordinates.'}))
+
+          PY
