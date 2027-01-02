@@ -20,7 +20,7 @@ export function markerChainageLookup(rows,road,reference,distance,direction) {
   const key=`${post.latitude},${post.longitude}`;
   if(coordinates.has(key)) return fail('coincident-marker-coordinates');
   coordinates.add(key);
-  brackets.push({...bracket,assetId:post.assetId});
+  brackets.push({...bracket,assetId:post.assetId,latitude:post.latitude,longitude:post.longitude});
  }
  if(datum.assetId===null||datum.recordType!=='LINKMP'||new Set([datum.assetId,...brackets.map(p=>p.assetId)]).size!==brackets.length+1) return fail('datum-or-asset-provenance-unconfirmed');
  return {status:'nominal-records-only',road:datum.road,datum:datum.reference,direction,brackets,signPlacementAllowed:false};

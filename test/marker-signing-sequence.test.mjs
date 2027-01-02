@@ -13,3 +13,7 @@ for(const r of [calc(rows.slice(0,-1)),calc(rows,{...evidence,directionVerified:
  assert.equal(r.status,'unconfirmed');assert.equal(r.signs,undefined);
 }
 console.log('Marker signing sequence checks passed');
+
+const coincident=rows.map((r,i)=>i===4?{...r,Latitude:rows[3].Latitude,Longitude:rows[3].Longitude}:r);
+assert.equal(calc(coincident).reason,'coincident-sign-coordinates');
+assert.equal(calc(coincident).signs,undefined);
