@@ -9,7 +9,8 @@ const port = 8767;
 
 // The root GeoJSON parsers must retain original OSM evidence for the
 // conservative junction matcher; display fields alone are insufficient.
-const rootHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+// Windows checkouts can use CRLF. Keep the exact multi-line assertions below.
+const rootHtml = fs.readFileSync(path.join(root, "index.html"), "utf8").replace(/\r\n/g, "\n");
 assert((rootHtml.match(/tags: Object\.assign\(\{\}, props\)/g) || []).length >= 4,
   "Manual and automatic junction/slip parsers must preserve complete source tags.");
 assert((rootHtml.match(/osmId: feature\.id \|\| props\["@id"\] \|\| ""/g) || []).length >= 4,
