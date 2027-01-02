@@ -5,8 +5,9 @@ export function markerChainageLookup(rows,road,reference,distance,direction) {
  if(!Array.isArray(rows)||rows.some(r=>!r||typeof r!=='object')) return fail('invalid-data');
  const datum=resolveTaperDatum(rows,road,reference);
  if(datum.status!=='awaiting-confirmation') return fail('datum-'+datum.status);
- // Conservative trial allowlist; other location categories require independent review.
- const mainline=p=>p.recordType==='LINKMP'&&p.locationType==='BETWEEN_JUNCTIONS'&&p.assetId!==null;
+ // LINKMP within a junction can be a mainline candidate (e.g. M25 P18/8A).
+ // Category and A/B suffix are diagnostic evidence only, not proof of mainline geometry.
+ const mainline=p=>p.recordType==='LINKMP'&&['BETWEEN_JUNCTIONS','WITHIN_JUNCTION'].includes(p.locationType)&&p.assetId!==null;
  if(!mainline(datum)) return fail('datum-mainline-unconfirmed');
  const coordinates=new Set([`${datum.latitude},${datum.longitude}`]);
  const nominal=nominalChainage(datum.reference,distance,direction);

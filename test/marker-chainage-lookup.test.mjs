@@ -19,3 +19,6 @@ for(const location of ['SLIP_ROAD','SERVICE_AREA','',null]) {
  assert.equal(calc(rows.map((r,i)=>i===1?{...r,LocationType:location}:r)).reason,'target-provenance-unconfirmed');
 }
 assert.equal(calc(rows.map((r,i)=>i===1?{...r,Latitude:rows[0].Latitude,Longitude:rows[0].Longitude}:r)).reason,'coincident-marker-coordinates');
+
+assert.equal(calc(rows.map((r,i)=>i===0?{...r,LocationType:'WITHIN_JUNCTION'}:r)).status,'nominal-records-only');
+assert.equal(calc(rows.map((r,i)=>i===1?{...r,LocationType:'WITHIN_JUNCTION'}:r)).status,'nominal-records-only');
