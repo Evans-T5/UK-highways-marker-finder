@@ -1,0 +1,18 @@
+name: A52 existing geometry inventory
+on:
+  pull_request:
+    paths:
+      - 'test/a52-existing-geometry.mjs'
+      - '.github/workflows/a52-existing-geometry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/a52-existing-geometry.mjs
