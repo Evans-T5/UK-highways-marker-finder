@@ -25,6 +25,16 @@ jobs:
           node-version: 20
       - run: node test/gps-evidence-integration.test.mjs
 
+  a52-marker-coverage:
+    name: A52 gazetteer coverage reconnaissance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/a52-marker-coverage.mjs
+
   marker-signing-gazetteer:
     name: Real gazetteer nominal signing audit
     runs-on: ubuntu-latest
