@@ -47,4 +47,38 @@ jobs:
           ids={w['id'] for w in a52}
           junctions={n for w in a52 for n in w['nodes'] if shared[n]-ids}
           print(json.dumps({'counts':dict(counts),'nodesSharedWithOtherHighways':len(junctions),'explicitCarriagewayTags':sum('carriageway_ref' in w['tags'] for w in a52),'placementAllowed':False,'limitations':'Endpoint hypotheses only; no turn restrictions, grade or physical carriageway validation. Missing oneway is not proof of bidirectionality.'}))
+          # Measure only unambiguous directed endpoint chains; no geographic sign output.
+          byid={w['id']:w for w in a52}
+          def length(w):
+              total=0
+              for a,b in zip(w['nodes'],w['nodes'][1:]):
+                  p,q=nodes[a],nodes[b]
+                  lat1,lat2=math.radians(p['lat']),math.radians(q['lat'])
+                  h=math.sin((lat2-lat1)/2)**2+math.cos(lat1)*math.cos(lat2)*math.sin(math.radians(q['lon']-p['lon'])/2)**2
+                  total+=6371000*2*math.asin(math.sqrt(min(1,max(0,h))))
+              return total
+          lengths={i:length(w) for i,w in byid.items()}
+          assert all(math.isfinite(v) and v>0 for v in lengths.values())
+          trials=[]
+          for w in a52:
+              if w['tags'].get('oneway')!='yes': continue
+              chain=[w['id']]
+              total=lengths[w['id']]/2
+              reason='boundary'
+              while total<1609.344:
+                  current=byid[chain[-1]]
+                  n=current['nodes'][0]
+                  prev=incoming[n]
+                  if len(prev)!=1 or len(outgoing[n])!=1:
+                      reason='ambiguous_or_missing_endpoint'
+                      break
+                  if prev[0] in chain:
+                      reason='cycle'
+                      break
+                  chain.append(prev[0])
+                  total+=lengths[prev[0]]
+              if total>=1609.344: reason='distance_available'
+              trials.append((reason,total,len(chain)))
+          print(json.dumps({'midpointTrials':len(trials),'outcomes':dict(collections.Counter(t[0] for t in trials)),'maxHypotheticalUpstreamMetres':round(max(t[1] for t in trials),2),'maxLinks':max(t[2] for t in trials),'placementAllowed':False,'limitations':'Hypothetical midpoints, endpoint continuity only; no verified route, direction or sign coordinates.'}))
+
           PY
