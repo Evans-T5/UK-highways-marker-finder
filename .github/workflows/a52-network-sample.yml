@@ -23,7 +23,7 @@ jobs:
           assert not data.get('remark'),data.get('remark')
           nodes={e['id']:e for e in data['elements'] if e['type']=='node'}
           ways=[e for e in data['elements'] if e['type']=='way']
-          assert ways and all(set(w['nodes'])<=nodes for w in ways)
+          assert ways and all(set(w['nodes'])<=nodes.keys() for w in ways)
           a52=[w for w in ways if 'A52' in [s.strip() for s in w.get('tags',{}).get('ref','').split(';')] and w.get('tags',{}).get('highway') in ('trunk','primary','secondary','motorway')]
           assert a52,'No A52 mainline sample'
           print(json.dumps({'source':'OpenStreetMap contributors, ODbL','timestamp':data.get('osm3s',{}).get('timestamp_osm_base'),'sha256':hashlib.sha256(raw).hexdigest(),'ways':len(ways),'nodes':len(nodes),'a52Ways':len(a52),'onewayTags':dict(collections.Counter(w.get('tags',{}).get('oneway','missing') for w in a52)),'carriagewayTags':dict(collections.Counter(w.get('tags',{}).get('carriageway_ref','missing') for w in a52)),'placementAllowed':False}))
