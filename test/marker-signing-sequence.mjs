@@ -4,6 +4,12 @@ import {positioningMethod} from './positioning-method.mjs';
 export function markerSigningSequence(rows,road,reference,direction,input,evidence) {
  const fail=reason=>({status:'unconfirmed',reason,signPlacementAllowed:false});
  if(positioningMethod(evidence).method!=='marker'||evidence.directionVerified!==true||evidence.roadVerified!==true||evidence.carriagewayVerified!==true||evidence.chainageDirection!==direction) return fail('marker-evidence-incomplete');
+ return nominalSigningPreview(rows,road,reference,direction,input);
+}
+
+// For assumed directions only. Never manufactures a verified evidence object.
+export function nominalSigningPreview(rows,road,reference,direction,input) {
+ const fail=reason=>({status:'unconfirmed',reason,signPlacementAllowed:false});
  if(typeof road!=='string'||!/^M\d+$/.test(road.trim().toUpperCase())) return fail('outside-motorway-trial');
  const sequence=relaxedSequence(input);
  if(sequence.status!=='diagnostic-only') return fail(sequence.reason);

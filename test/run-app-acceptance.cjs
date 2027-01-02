@@ -96,6 +96,7 @@ function assert(condition, message) {
     await taper("A1", "P43/6B", "ambiguous");
     await taper("A1", "P56/1A", "A1 P56/1A");
     await taper("NOT-A-ROAD", "P210/5A", "not-found");
+    await require("./signing-preview-browser.cjs")(page, taper);
 
     const search = async (reference, road = "") => {
       await page.locator("#markerSearch").fill(reference);
