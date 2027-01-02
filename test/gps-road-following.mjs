@@ -45,6 +45,20 @@ function matchFix(links, radius) {
   return {...match,lengths};
 }
 
+// Conservative planar intersection check: touching and collinear overlap count.
+function intersects(a,b,c,d) {
+ const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ const values=[orient(a,b,c),orient(a,b,d),orient(c,d,a),orient(c,d,b)];
+ if(values.some(v=>!Number.isFinite(v))) return true;
+ const scale=Math.max(1,...[a,b,c,d].flat().map(Math.abs));
+ const eps=64*Number.EPSILON*scale*scale;
+ const sign=v=>Math.abs(v)<=eps?0:Math.sign(v);
+ const [u,v,w,z]=values.map(sign);
+ const pad=64*Number.EPSILON*scale;
+ const overlap=i=>Math.max(Math.min(a[i],b[i]),Math.min(c[i],d[i]))<=Math.min(Math.max(a[i],b[i]),Math.max(c[i],d[i]))+pad;
+ return overlap(0)&&overlap(1)&&u*v<=0&&w*z<=0;
+}
+
 // GPS has no marker suffix to supply. Require an independently confirmed
 // carriageway instead of inventing a marker for the marker direction gate.
 function verifiedDirection(link, evidence) {
@@ -107,6 +121,24 @@ export function gpsRoadTrace(evidence, network, offsetMetres) {
     downstream = link;
   }
 
+  // Check the entire candidate corridor, not merely competitors near the fix.
+  // No grade-separated exception is inferred from endpoint grade metadata.
+  const corridor=route.chain.slice().reverse().flatMap(id=>{
+    const vertices=byId.get(id).vertices;
+    return vertices.slice(1).map((p,i)=>({id,a:vertices[i],b:p}));
+  });
+  for(let i=0;i<corridor.length;i++) {
+    const p=corridor[i];
+    for(let j=i+2;j<corridor.length;j++) {
+      const q=corridor[j];
+      if(intersects(p.a,p.b,q.a,q.b)) return fail('corridor-self-crossing');
+    }
+    for(const other of links) {
+      if(route.chain.includes(other.id)) continue;
+      for(let j=1;j<other.vertices.length;j++)
+        if(intersects(p.a,p.b,other.vertices[j-1],other.vertices[j])) return fail('corridor-crossing');
+    }
+  }
   let remaining = offsetMetres;
   for (const id of route.chain) {
     const available = id === match.id ? match.datumMetres : match.lengths.get(id);
