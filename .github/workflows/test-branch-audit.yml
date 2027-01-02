@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: 20
       - run: node test/gps-evidence-integration.test.mjs
+      - run: node test/gps-road-following.test.mjs
+      - run: node test/m25-gps-audit.mjs
 
   a52-marker-coverage:
     name: A52 gazetteer coverage reconnaissance
